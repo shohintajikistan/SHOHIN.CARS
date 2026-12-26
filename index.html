@@ -146,7 +146,8 @@ addEventListener('keyup',e=>{if(['ArrowLeft','a','ArrowRight','d'].includes(e.ke
 </script>
 <script type="module">
 const garage=document.getElementById('garage'), error=document.getElementById('garageError');
-let THREE,renderer,scene,camera,carGroup,models=[],modelIndex=0,drag=false,lastX=0,lastY=0,rotY=-.55,rotX=.12,zoom=7.4,initializing=false;\nlet raceRenderer,raceScene,raceCamera,racePlayer,raceCars=[],raceRoadReady=false,raceActive=false,raceSpeed=0,raceDistance=0,raceNitro=100,raceSteer=0,raceBoost=false,raceLast=0;
+let THREE,renderer,scene,camera,carGroup,models=[],modelIndex=0,drag=false,lastX=0,lastY=0,rotY=-.55,rotX=.12,zoom=7.4,initializing=false;
+let raceRenderer,raceScene,raceCamera,racePlayer,raceCars=[],raceRoadReady=false,raceActive=false,raceSpeed=0,raceDistance=0,raceNitro=100,raceSteer=0,raceBoost=false,raceLast=0;
 async function init(){
  if(initializing||renderer)return;initializing=true;
  try{
@@ -264,7 +265,8 @@ function makeCar(color){
  g.userData.wheels=wheelRefs;
  return g;
 }
-function showModel(){models.forEach((m,i)=>m.visible=i===modelIndex);carGroup=models[modelIndex]}\n
+function showModel(){models.forEach((m,i)=>m.visible=i===modelIndex);carGroup=models[modelIndex]}
+
 function roadX(z){return Math.sin(z*.0042)*5+Math.sin(z*.00125)*10+Math.sin(z*.00031)*18}
 function roadY(z){return Math.sin(z*.006)*.32+Math.sin(z*.0017)*.8}
 function initRace(){
@@ -333,7 +335,8 @@ document.getElementById('nextCar').onclick=()=>{modelIndex=(modelIndex+1)%models
 garage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;drag=true;lastX=e.clientX;lastY=e.clientY;garage.setPointerCapture(e.pointerId)});
 garage.addEventListener('pointermove',e=>{if(!drag)return;rotY+=(e.clientX-lastX)*.009;rotX=Math.max(-.3,Math.min(.55,rotX+(e.clientY-lastY)*.004));lastX=e.clientX;lastY=e.clientY});
 garage.addEventListener('pointerup',()=>drag=false);garage.addEventListener('pointercancel',()=>drag=false);
-garage.addEventListener('wheel',e=>{zoom=Math.max(4.5,Math.min(11,zoom+e.deltaY*.008))},{passive:true});\ninit();
+garage.addEventListener('wheel',e=>{zoom=Math.max(4.5,Math.min(11,zoom+e.deltaY*.008))},{passive:true});
+init();
 garage.addEventListener('touchmove',e=>{if(e.touches.length===2){const dx=e.touches[0].clientX-e.touches[1].clientX;zoom=Math.max(4.5,Math.min(11,8-Math.abs(dx)*.006))}},{passive:true});
 </script>
 </body></html>
