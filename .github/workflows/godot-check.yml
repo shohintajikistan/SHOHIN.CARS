@@ -12,11 +12,31 @@ on:
       - "godot/**"
       - ".github/workflows/godot-check.yml"
 
+permissions:
+  contents: write
+
 jobs:
   parse-project:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: godot-4.8-port
+      - name: Download CC0 rally vehicle model
+        run: |
+          mkdir -p godot/models
+          curl -fL --retry 3 "https://tevy.dev/models/rally-car/v1/lod0.glb" -o godot/models/rally-car.glb
+          test "$(head -c 4 godot/models/rally-car.glb)" = "glTF"
+          ls -lh godot/models/rally-car.glb
+      - name: Save model asset to branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add godot/models/rally-car.glb
+          if ! git diff --cached --quiet; then
+            git commit -m "Add CC0 detailed rally car GLB"
+            git push origin godot-4.8-port
+          fi
       - name: Download Godot 4.8 Stable
         run: |
           wget -q https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -O godot.zip
