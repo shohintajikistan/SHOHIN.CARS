@@ -9,9 +9,19 @@
 .brand{font-weight:900;letter-spacing:2px;font-size:13px}.brand small{display:block;color:#f5bd62;font-size:10px;letter-spacing:3px}.stats{display:flex;gap:8px}.stat{background:#101820c9;border:1px solid #ffffff28;border-radius:10px;padding:7px 10px;min-width:68px;text-align:center;backdrop-filter:blur(6px)}.stat b{display:block;font-size:17px;font-variant-numeric:tabular-nums}.stat span{font-size:9px;color:#c7d0d6;letter-spacing:1px}
 #message{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#07111a88,#07111acc);padding:22px}
 .panel{width:min(440px,100%);background:#121e29ed;border:1px solid #ffffff24;border-radius:20px;padding:24px;box-shadow:0 20px 70px #0009;text-align:center}.panel h1{font-size:28px;line-height:1;margin:0 0 8px;letter-spacing:2px}.panel p{color:#c5cdd2;font-size:13px;line-height:1.55}.panel button{border:0;border-radius:12px;background:#f2a93b;color:#17130c;font-size:16px;font-weight:900;padding:15px 28px;width:100%;margin-top:10px}
-#controls{z-index:4;position:absolute;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:0;right:0;display:flex;justify-content:space-between;padding:0 18px;pointer-events:none}
-.pad{display:flex;gap:12px}.ctrl{pointer-events:auto;width:68px;height:68px;border-radius:18px;border:1px solid #ffffff55;background:#101820b8;color:white;font-size:28px;font-weight:800;backdrop-filter:blur(8px);touch-action:none;user-select:none}
-#nitro{width:78px;font-size:12px;color:#ffd27c}#garageBtn{position:absolute;top:72px;left:12px;z-index:8;border:1px solid #ffffff55;background:#172a35dd;color:#fff;border-radius:11px;padding:9px 12px;font-weight:800;letter-spacing:1px;font-size:11px}
+#controls{z-index:4;position:absolute;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:0;right:0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 13px;pointer-events:none}
+.ctrl{pointer-events:auto;border:1px solid #ffffff66;background:#101820c9;color:white;backdrop-filter:blur(8px);touch-action:none;user-select:none;-webkit-user-select:none}
+#steerWheel{pointer-events:auto;width:116px;height:116px;border:9px solid #d5dce0;border-radius:50%;position:relative;background:#14212b99;box-shadow:0 3px 14px #0009;touch-action:none}
+#steerWheel:before{content:'';position:absolute;left:calc(50% - 4px);top:0;width:8px;height:100%;background:#b8c3c9;border-radius:5px}
+#steerWheel:after{content:'';position:absolute;left:0;top:calc(50% - 4px);width:100%;height:8px;background:#b8c3c9;border-radius:5px}
+#wheelHub{position:absolute;z-index:1;left:calc(50% - 12px);top:calc(50% - 12px);width:24px;height:24px;border-radius:50%;background:#e3a443;border:3px solid #29343b}
+#pedals{pointer-events:auto;display:flex;align-items:flex-end;gap:9px}
+.pedal{width:64px;height:94px;border-radius:15px 15px 19px 19px;font-size:12px;font-weight:900;letter-spacing:.5px;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;box-shadow:0 4px 12px #0008}
+#gas{background:linear-gradient(145deg,#248d58,#145b3a);border:2px solid #75d8a1}
+#brake{background:linear-gradient(145deg,#bd4b3e,#75251e);border:2px solid #ff9b89}
+#nitro{position:absolute;right:16px;bottom:120px;width:66px;height:42px;border-radius:12px;font-size:11px;color:#ffd27c}
+#controls button:active{filter:brightness(1.3);transform:scale(.97)}
+#garageBtn{position:absolute;top:72px;left:12px;z-index:8;border:1px solid #ffffff55;background:#172a35dd;color:#fff;border-radius:11px;padding:9px 12px;font-weight:800;letter-spacing:1px;font-size:11px}
 #garage{display:none;position:fixed;inset:0;z-index:20;background:radial-gradient(ellipse at 50% 35%,#28495a,#101820 70%);touch-action:none}
 #garage canvas{width:100%;height:100%;display:block;touch-action:none}
 #garageHead{position:absolute;top:env(safe-area-inset-top,10px);left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
@@ -21,15 +31,15 @@
 #garageFoot span{font-size:11px;color:#d9e9ed;text-shadow:0 2px 5px #000}
 #garageError{display:none;position:absolute;inset:0;place-items:center;text-align:center;padding:30px;background:#101820ee}
 #hint{z-index:4;position:absolute;bottom:98px;left:0;right:0;text-align:center;font-size:10px;color:#ffffffb8;text-shadow:0 1px 4px #000;pointer-events:none}
-@media(min-width:800px){.ctrl{width:76px;height:76px}#controls{padding:0 6vw}}
+@media(min-width:800px){#steerWheel{width:142px;height:142px}.pedal{width:76px;height:112px}#controls{padding:0 6vw}}
 </style></head>
 <body>
 <canvas id="game"></canvas><canvas id="race3d"></canvas>
 <div id="top"><div class="brand">SHOHIN CARS<small>TEXAS RUN · 27 KM</small></div><div class="stats"><div class="stat"><b id="speed">0</b><span>KM/H</span></div><div class="stat"><b id="place">1/6</b><span>POSITION</span></div><div class="stat"><b id="left">27.0</b><span>KM LEFT</span></div></div></div>
 <button id="garageBtn">🚙 3D CAR GARAGE</button>
 <div id="garage"><div id="garageHead"><strong>SHOHIN · 3D RALLY GARAGE</strong><button class="gbtn" id="closeGarage">✕ CLOSE</button></div><div id="garageFoot"><button class="gbtn" id="prevCar">◀ MODEL</button><span>DRAG TO ROTATE · PINCH/SCROLL TO ZOOM</span><button class="gbtn" id="nextCar">MODEL ▶</button></div><div id="garageError">Не удалось загрузить 3D-модуль. Проверь подключение к интернету.</div></div>
-<div id="hint">◀ / ▶ РУЛЬ · УСКОРЕНИЕ АВТОМАТИЧЕСКОЕ · NITRO</div>
-<div id="controls"><div class="pad"><button class="ctrl" id="leftBtn">◀</button><button class="ctrl" id="rightBtn">▶</button></div><button class="ctrl" id="nitro">NITRO</button></div>
+<div id="hint">РУЛЬ — ПОВОРАЧИВАЙ · ПРАВАЯ ПЕДАЛЬ — ГАЗ · ЛЕВАЯ — ТОРМОЗ</div>
+<div id="controls"><div id="steerWheel" aria-label="Руль"><div id="wheelHub"></div></div><div id="pedals"><button class="ctrl pedal" id="brake">ТОРМОЗ</button><button class="ctrl pedal" id="gas">ГАЗ</button></div></div><button class="ctrl" id="nitro">NITRO</button>
 <div id="message"><div class="panel"><h1>SHOHIN CARS</h1><div style="color:#f2b24d;font-weight:800;letter-spacing:3px">TEXAS SAND RALLY</div><p>27 километров песчаной раллийной трассы. Ты против пяти AI-соперников. Обгоняй, держи дорогу и первым пересечь финиш.</p><p style="font-size:11px">Прототип управления для телефона и компьютера.</p><button id="start">НАЧАТЬ ГОНКУ</button></div></div>
 <script>
 (()=>{
@@ -148,7 +158,7 @@ addEventListener('keyup',e=>{if(['ArrowLeft','a','ArrowRight','d'].includes(e.ke
 const garage=document.getElementById('garage'), error=document.getElementById('garageError');
 let THREE,renderer,scene,camera,carGroup,models=[],modelIndex=0,drag=false,lastX=0,lastY=0,rotY=-.55,rotX=.12,zoom=7.4,initializing=false;
 const carColors=[0xe84432,0xf2bd35,0x24b9a8,0xd6dbe0],carScales=[[1,1,1],[1.1,1.02,1.08],[.94,.78,1.18],[1.16,1.12,1.02]];
-let raceRenderer,raceScene,raceCamera,racePlayer,raceCars=[],raceRoadReady=false,raceActive=false,raceSpeed=0,raceDistance=0,raceNitro=100,raceSteer=0,raceBoost=false,raceLast=0,raceDriftClock=0,dustGeometry,dustPoints,dustPositions,dustParticles=[];
+let raceRenderer,raceScene,raceCamera,racePlayer,raceCars=[],raceRoadReady=false,raceActive=false,raceSpeed=0,raceDistance=0,raceNitro=100,raceSteer=0,raceBoost=false,raceLast=0,raceDriftClock=0,raceThrottle=false,raceBrake=false,audioCtx=null,engineOsc=null,engineOsc2=null,engineGain=null,engineFilter=null,dustGeometry,dustPoints,dustPositions,dustParticles=[];
 async function init(){
  if(initializing||renderer)return;initializing=true;
  try{
@@ -313,18 +323,28 @@ function initRace(){
  const cols=[0xff493d,0xffd43b,0x20d9c2,0xb66cff,0x3e8fe5];
  raceCars=cols.map((c,i)=>{const car=makeCar(c);car.userData={gap:45+i*32,lane:(i%2?1:-1)*(1.3+(i%3)*1.15),speed:52+(i%3)*5};raceScene.add(car);return car});
  raceRoadReady=true;
- document.getElementById('start').addEventListener('click',()=>{if(racePlayer)raceScene.remove(racePlayer);racePlayer=makeCar(carColors[modelIndex]);racePlayer.scale.set(...carScales[modelIndex]);raceScene.add(racePlayer);raceActive=true;raceDistance=0;raceSpeed=0;raceNitro=100;racePlayer.userData.x=0;racePlayer.userData.vx=0;raceCars.forEach((c,i)=>c.userData.gap=45+i*32)});
- document.getElementById('leftBtn').addEventListener('pointerdown',()=>raceSteer=-1);document.getElementById('leftBtn').addEventListener('pointerup',()=>raceSteer=0);document.getElementById('leftBtn').addEventListener('pointercancel',()=>raceSteer=0);
- document.getElementById('rightBtn').addEventListener('pointerdown',()=>raceSteer=1);document.getElementById('rightBtn').addEventListener('pointerup',()=>raceSteer=0);document.getElementById('rightBtn').addEventListener('pointercancel',()=>raceSteer=0);
- document.getElementById('nitro').addEventListener('pointerdown',()=>raceBoost=true);['pointerup','pointercancel','pointerleave'].forEach(ev=>document.getElementById('nitro').addEventListener(ev,()=>raceBoost=false));
- addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')raceSteer=-1;if(e.key==='ArrowRight'||e.key==='d')raceSteer=1;if(e.key===' '||e.key==='Shift')raceBoost=true});
- addEventListener('keyup',e=>{if(['ArrowLeft','a','ArrowRight','d'].includes(e.key))raceSteer=0;if(e.key===' '||e.key==='Shift')raceBoost=false});
- raceFrame(0);
+ document.getElementById('start').addEventListener('click',()=>{if(racePlayer)raceScene.remove(racePlayer);racePlayer=makeCar(carColors[modelIndex]);racePlayer.scale.set(...carScales[modelIndex]);raceScene.add(racePlayer);raceActive=true;raceDistance=0;raceSpeed=0;raceNitro=100;raceThrottle=false;raceBrake=false;racePlayer.userData.x=0;racePlayer.userData.vx=0;startEngineAudio();raceCars.forEach((c,i)=>c.userData.gap=45+i*32)});
+ const wheel=document.getElementById('steerWheel'),hub=document.getElementById('wheelHub');let wheelPointer=null,wheelStartX=0,wheelStartSteer=0;
+  wheel.addEventListener('pointerdown',e=>{e.preventDefault();wheelPointer=e.pointerId;wheelStartX=e.clientX;wheelStartSteer=raceSteer;wheel.setPointerCapture(e.pointerId)});
+  wheel.addEventListener('pointermove',e=>{if(wheelPointer!==e.pointerId)return;raceSteer=THREE.MathUtils.clamp(wheelStartSteer+(e.clientX-wheelStartX)/54,-1,1);hub.style.transform='rotate('+(-raceSteer*115)+'deg)'});
+  const releaseWheel=()=>{wheelPointer=null;raceSteer=0;hub.style.transform='rotate(0deg)'};
+  wheel.addEventListener('pointerup',releaseWheel);wheel.addEventListener('pointercancel',releaseWheel);
+  const hold=(id,set)=>{const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);set(true)});['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>set(false)))};
+  hold('gas',v=>raceThrottle=v);hold('brake',v=>raceBrake=v);hold('nitro',v=>raceBoost=v);
+  addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')raceSteer=-1;if(e.key==='ArrowRight'||e.key==='d')raceSteer=1;if(e.key==='ArrowUp'||e.key==='w')raceThrottle=true;if(e.key==='ArrowDown'||e.key==='s')raceBrake=true;if(e.key===' '||e.key==='Shift')raceBoost=true});
+  addEventListener('keyup',e=>{if(['ArrowLeft','a','ArrowRight','d'].includes(e.key))raceSteer=0;if(['ArrowUp','w'].includes(e.key))raceThrottle=false;if(['ArrowDown','s'].includes(e.key))raceBrake=false;if(e.key===' '||e.key==='Shift')raceBoost=false});
+  raceFrame(0);
 }
+function startEngineAudio(){
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ if(!audioCtx){audioCtx=new AC();engineOsc=audioCtx.createOscillator();engineOsc2=audioCtx.createOscillator();engineFilter=audioCtx.createBiquadFilter();engineGain=audioCtx.createGain();engineOsc.type='sawtooth';engineOsc2.type='triangle';engineFilter.type='lowpass';engineFilter.frequency.value=650;engineGain.gain.value=0;engineOsc.connect(engineFilter);engineOsc2.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(audioCtx.destination);engineOsc.start();engineOsc2.start()}
+ if(audioCtx.state==='suspended')audioCtx.resume();
+}
+function updateEngineAudio(){if(!audioCtx||!engineOsc)return;const t=audioCtx.currentTime,rpm=650+raceSpeed*47+(raceThrottle?350:0)+(raceBoost?420:0);engineOsc.frequency.setTargetAtTime(rpm/60*2.1,t,.08);engineOsc2.frequency.setTargetAtTime(rpm/60*1.04,t,.08);engineFilter.frequency.setTargetAtTime(380+raceSpeed*24+(raceThrottle?500:0),t,.1);engineGain.gain.setTargetAtTime(raceActive?.095:0,t,.12)}
 function raceFrame(t){
  requestAnimationFrame(raceFrame);if(!raceRoadReady)return;const dt=Math.min(.04,(t-raceLast)/1000||0);raceLast=t;
  if(raceActive){
-  const target=raceBoost&&raceNitro>0?74:63;raceSpeed+=(target-raceSpeed)*Math.min(1,dt*.8);if(raceBoost&&raceNitro>0)raceNitro=Math.max(0,raceNitro-dt*22);else raceNitro=Math.min(100,raceNitro+dt*5);
+  const target=raceBoost&&raceNitro>0?78:70;raceSpeed+=(raceThrottle?23*dt:0);raceSpeed-=(raceBrake?48*dt:1.4*dt);if(raceBoost&&raceNitro>0){raceSpeed+=13*dt;raceNitro=Math.max(0,raceNitro-dt*22)}else raceNitro=Math.min(100,raceNitro+dt*5);raceSpeed=THREE.MathUtils.clamp(raceSpeed,0,target);updateEngineAudio();
   racePlayer.userData.vx=(racePlayer.userData.vx||0)+raceSteer*dt*18;racePlayer.userData.vx*=Math.exp(-(raceSteer?1.05:2.5)*dt);racePlayer.userData.x=(racePlayer.userData.x||0)+racePlayer.userData.vx*dt;
    racePlayer.userData.x=THREE.MathUtils.clamp(racePlayer.userData.x,-5.1,5.1);if(Math.abs(racePlayer.userData.x)>4.2)raceSpeed=Math.max(25,raceSpeed-dt*15);
    raceDistance+=raceSpeed*dt;
