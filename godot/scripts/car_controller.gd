@@ -15,6 +15,7 @@ var wheel_nodes: Array[Node3D] = []
 var front_wheels: Array[Node3D] = []
 var wheel_radius := 0.48
 var model_loaded := false
+var drift_amount := 0.0
 
 func _ready() -> void:
 	mass = 1480.0
@@ -36,9 +37,14 @@ func _physics_process(delta: float) -> void:
 		apply_central_force(forward * throttle * reverse_force)
 	if brake > 0.0:
 		apply_central_force(-linear_velocity * brake * 2100.0)
-	apply_central_force(-right * side_speed * lateral_grip * mass)
-	var speed_factor := clamp(absf(forward_speed) / 5.0, 0.0, 1.0)
-	apply_torque(Vector3.UP * -steering * steering_strength * speed_factor * mass * 0.72)
+		var speed_factor := clamp(absf(forward_speed) / 5.0, 0.0, 1.0)
+	# Brake + steering acts like a light handbrake: rear grip falls and the car can slide.
+	var wants_drift := brake > 0.15 and absf(steering) > 0.12 and speed_factor > 0.25
+	var target_drift := 1.0 if wants_drift else 0.0
+	drift_amount = move_toward(drift_amount, target_drift, delta * 2.8)
+	var grip_now := lerpf(lateral_grip, 2.0, drift_amount)
+	apply_central_force(-right * side_speed * grip_now * mass)
+	apply_torque(Vector3.UP * -steering * steering_strength * speed_factor * mass * lerpf(0.72, 1.15, drift_amount))
 	for wheel in wheel_nodes:
 		wheel.rotate_object_local(Vector3.RIGHT, forward_speed * delta / wheel_radius)
 	for wheel in front_wheels:
