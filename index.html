@@ -23,9 +23,9 @@
 <script>
 (()=>{
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
-let W=0,H=0,dpr=1,active=false,last=0,elapsed=0,playerX=0,speed=0,distance=0,nitro=0,boost=false,steer=0,shake=0;
+let W=0,H=0,dpr=1,active=false,last=0,elapsed=0,playerX=0,lateralVelocity=0,speed=0,distance=0,nitro=0,boost=false,steer=0,shake=0;
 const TOTAL=27000, MAX=255;
-const colors=['#e84b35','#f1bd36','#46a9d5','#d9d9d2','#9b68c9'];
+const colors=['#ff493d','#ffd43b','#20d9c2','#f4f0e8','#b66cff'];
 const rivals=colors.map((c,i)=>({color:c,x:(i%2?1:-1)*(0.22+Math.floor(i/2)*.18),z:180+i*205,speed:190+Math.random()*42,passed:false}));
 function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
 addEventListener('resize',resize);resize();
@@ -51,45 +51,55 @@ const sky=ctx.createLinearGradient(0,0,0,H*.55);sky.addColorStop(0,'#4b9fca');sk
 const sun=ctx.createRadialGradient(W*.78,H*.17,2,W*.78,H*.17,75);sun.addColorStop(0,'#fff5ce');sun.addColorStop(1,'#ffe3a000');ctx.fillStyle=sun;ctx.fillRect(W*.78-80,H*.17-80,160,160);
 polygon([[0,H*.42],[W*.12,H*.34],[W*.25,H*.4],[W*.42,H*.32],[W*.57,H*.4],[W*.76,H*.33],[W,H*.41],[W,H*.62],[0,H*.62]],'#b77b54');
 polygon([[0,H*.47],[W*.18,H*.4],[W*.3,H*.45],[W*.48,H*.38],[W*.68,H*.45],[W*.85,H*.39],[W,H*.45],[W,H*.65],[0,H*.65]],'#c88c5b');
-ctx.fillStyle='#c99761';ctx.fillRect(0,H*.48,W,H*.52);
+ctx.fillStyle='#d8a45e';ctx.fillRect(0,H*.48,W,H*.52);
+// Rich Texas desert bands: ochre soil, red mesas and distant violet hills.
+polygon([[0,H*.52],[W*.15,H*.46],[W*.29,H*.51],[W*.48,H*.45],[W*.7,H*.51],[W*.86,H*.46],[W,H*.5],[W,H*.72],[0,H*.72]],'#d58a50');
+polygon([[0,H*.57],[W*.2,H*.53],[W*.37,H*.58],[W*.62,H*.52],[W*.82,H*.57],[W,H*.53],[W,H*.8],[0,H*.8]],'#e4ae69');
 const seg=48, step=TOTAL/seg;
 for(let i=seg;i>=0;i--){const z=i*step+((distance%step));const a=project(z),b=project(z+step);
 const stripe=(Math.floor((distance+z)/step)%2)===0;
 polygon([[0,a.y],[W,a.y],[W,b.y],[0,b.y]],stripe?'#c99a64':'#c4935e');
 const edge=a.half,be=b.half;
-polygon([[a.center-edge,a.y],[a.center+edge,a.y],[b.center+be,b.y],[b.center-be,b.y]],stripe?'#454747':'#414344');
+polygon([[a.center-edge,a.y],[a.center+edge,a.y],[b.center+be,b.y],[b.center-be,b.y]],stripe?'#555b5b':'#484e50');
 polygon([[a.center-edge*.94,a.y],[a.center-edge*.88,a.y],[b.center-be*.88,b.y],[b.center-be*.94,b.y]],'#d6d0b8');
 polygon([[a.center+edge*.88,a.y],[a.center+edge*.94,a.y],[b.center+be*.94,b.y],[b.center+be*.88,b.y]],'#d6d0b8');
 if(i%2===0){for(let lane=-1;lane<=1;lane++){const x1=a.center+lane*edge*.31,x2=b.center+lane*be*.31;polygon([[x1-1.5,a.y],[x1+1.5,a.y],[x2+1.5,b.y],[x2-1.5,b.y]],'#eee8d5')}}
 }
 // roadside shrubs, cacti, rocks and fence posts
 for(let n=0;n<34;n++){const z=((n*430-distance%14620)+14620)%14620;const side=n%2?1:-1;const p=project(z,side*1.42);if(p.y<H*.43||p.y>H+20)continue;const s=clamp(p.p*1.4,.08,1.4);const x=p.center+side*p.half*1.2;
-ctx.fillStyle=n%5===0?'#53613c':n%3===0?'#7e7048':'#8a593a';ctx.beginPath();ctx.ellipse(x,p.y,10*s,4*s,0,0,7);ctx.fill();
-if(n%4===0){ctx.fillStyle='#496044';ctx.fillRect(x-3*s,p.y-24*s,6*s,24*s);ctx.fillRect(x-10*s,p.y-18*s,7*s,4*s);ctx.fillRect(x+3*s,p.y-14*s,7*s,4*s)}
-if(n%3===1){ctx.strokeStyle='#765333';ctx.lineWidth=Math.max(1,2*s);ctx.beginPath();ctx.moveTo(x-12*s,p.y-13*s);ctx.lineTo(x-12*s,p.y);ctx.moveTo(x+12*s,p.y-13*s);ctx.lineTo(x+12*s,p.y);ctx.moveTo(x-12*s,p.y-13*s);ctx.lineTo(x+12*s,p.y-13*s);ctx.stroke()}
+ctx.fillStyle=n%5===0?'#6f8b42':n%3===0?'#b66b3d':'#9a6040';ctx.beginPath();ctx.ellipse(x,p.y,10*s,4*s,0,0,7);ctx.fill();
+if(n%4===0){ctx.fillStyle='#5f8c48';ctx.fillRect(x-3*s,p.y-24*s,6*s,24*s);ctx.fillRect(x-10*s,p.y-18*s,7*s,4*s);ctx.fillRect(x+3*s,p.y-14*s,7*s,4*s)}
+if(n%3===1){ctx.strokeStyle='#8b5738';ctx.lineWidth=Math.max(1,2*s);ctx.beginPath();ctx.moveTo(x-12*s,p.y-13*s);ctx.lineTo(x-12*s,p.y);ctx.moveTo(x+12*s,p.y-13*s);ctx.lineTo(x+12*s,p.y);ctx.moveTo(x-12*s,p.y-13*s);ctx.lineTo(x+12*s,p.y-13*s);ctx.stroke()}
 }
 // distant road sign
 const sign=project(1150,1.45);if(sign.y>H*.4&&sign.y<H){ctx.fillStyle='#eee4c8';ctx.fillRect(sign.center+sign.half*.95,sign.y-35*sign.p,26*sign.p,15*sign.p);ctx.fillStyle='#294b3b';ctx.font=`${Math.max(5,8*sign.p)}px Arial`;ctx.fillText('TEXAS',sign.center+sign.half*.98,sign.y-25*sign.p)}
 // opponents
 const cars=[...rivals].sort((a,b)=>b.z-a.z);
 for(const car of cars){const p=project(car.z,car.x);if(p.y>H*.35&&p.y<H+80){const cw=clamp(p.p*W*.12,5,65);drawCar(p.center+car.x*p.half,p.y,cw,cw*1.45,car.color)}}
-const pp=project(0,playerX);drawCar(pp.center+playerX*pp.half,H*.84,Math.min(W*.16,94),Math.min(W*.16,94)*1.45,'#f0f0ed',true);
+const pp=project(0,playerX);ctx.save();ctx.translate(shake,0);drawCar(pp.center+playerX*pp.half,H*.84,Math.min(W*.16,94),Math.min(W*.16,94)*1.45,'#f4f5f2',true);ctx.restore();
 if(boost){ctx.fillStyle='#fcae39aa';polygon([[W*.43,H*.9],[W*.47,H],[W*.53,H],[W*.57,H*.9]],'#fcae3960')}
 }
 function update(dt){
 if(!active)return;
-const target=boost&&nitro>0?MAX:215;speed+=(target-speed)*Math.min(1,dt*1.1);if(boost&&nitro>0)nitro=Math.max(0,nitro-dt*23);else nitro=Math.min(100,nitro+dt*5);
-playerX=clamp(playerX+steer*dt*1.05,-.88,.88);
-if(Math.abs(playerX)>.78)speed=Math.max(90,speed-dt*42);
+// Acceleration, aerodynamic drag and nitro torque.
+const target=boost&&nitro>0?MAX:225;const accel=speed<target?72:0;speed+=accel*dt;speed-=Math.max(0,speed-80)*0.0018*speed*dt;speed=clamp(speed,0,target);
+if(boost&&nitro>0){nitro=Math.max(0,nitro-dt*24);speed=Math.min(MAX,speed+28*dt)}else nitro=Math.min(100,nitro+dt*6);
+// Steering has inertia; lateral grip grows with speed and naturally recentres the car.
+const steerForce=steer*(1.9+speed/180);lateralVelocity+=steerForce*dt;lateralVelocity*=Math.exp(-2.7*dt);playerX+=lateralVelocity*dt;
+if(Math.abs(playerX)>.78){speed=Math.max(65,speed-dt*95);lateralVelocity*=.72;playerX=clamp(playerX,-.98,.98)}
+// Smooth road-following and a little suspension/road vibration.
+shake=Math.sin(elapsed*18)*Math.min(1,speed/220)*1.2;
 distance+=speed/3.6*dt;elapsed+=dt;
-for(const car of rivals){car.z-=(speed-car.speed)/3.6*dt;if(car.z< -100){car.z=900+Math.random()*1800;car.x=(Math.random()>.5?1:-1)*(.2+Math.random()*.55);car.speed=170+Math.random()*80}}
+for(const car of rivals){car.z-=(speed-car.speed)/3.6*dt;if(car.z< -100){car.z=900+Math.random()*1800;car.x=(Math.random()>.5?1:-1)*(.2+Math.random()*.55);car.speed=170+Math.random()*80}
+// Close side-by-side contact transfers speed and nudges both cars apart.
+if(car.z>-35&&car.z<95&&Math.abs(car.x-playerX)<.22){speed=Math.max(70,speed-32*dt);lateralVelocity+=(playerX<=car.x?-1:1)*.9*dt;car.x=clamp(car.x+(car.x>=playerX?.025:-.025),-.8,.8)} }
 const rank=1+rivals.filter(c=>c.z<0).length;
 document.getElementById('speed').textContent=Math.round(speed);document.getElementById('place').textContent=rank+'/6';document.getElementById('left').textContent=Math.max(0,(TOTAL-distance)/1000).toFixed(1);
 if(distance>=TOTAL){active=false;document.querySelector('#message h1').textContent='ФИНИШ!';document.querySelector('#message p').textContent='Ты завершил Texas Run. Время: '+(elapsed/60).toFixed(2)+' мин. Нажми, чтобы проехать ещё раз.';document.getElementById('start').textContent='ЕЩЁ ОДНА ГОНКА';document.getElementById('message').style.display='grid'}
 }
 function frame(t){const dt=Math.min(.04,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-function start(){distance=0;elapsed=0;speed=0;playerX=0;nitro=100;rivals.forEach((c,i)=>{c.z=180+i*205;c.x=(i%2?1:-1)*(.22+Math.floor(i/2)*.18);c.speed=190+Math.random()*42});active=true;document.getElementById('message').style.display='none'}
+function start(){distance=0;elapsed=0;speed=0;playerX=0;lateralVelocity=0;nitro=100;rivals.forEach((c,i)=>{c.z=180+i*205;c.x=(i%2?1:-1)*(.22+Math.floor(i/2)*.18);c.speed=190+Math.random()*42});active=true;document.getElementById('message').style.display='none'}
 document.getElementById('start').addEventListener('click',start);
 function bind(id,val){const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();val(true)});['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,e=>{e.preventDefault();val(false)}))}
 bind('leftBtn',v=>steer=v?-1:0);bind('rightBtn',v=>steer=v?1:0);bind('nitro',v=>boost=v);
