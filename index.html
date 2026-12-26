@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101820"><title>SHOHIN CARS — Texas Run</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#fff;font-family:system-ui,Arial}#game{display:block;width:100%;height:100%;touch-action:none}
+#top{position:absolute;top:env(safe-area-inset-top,8px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;text-shadow:0 2px 5px #000}
+.brand{font-weight:900;letter-spacing:2px;font-size:13px}.brand small{display:block;color:#f5bd62;font-size:10px;letter-spacing:3px}.stats{display:flex;gap:8px}.stat{background:#101820c9;border:1px solid #ffffff28;border-radius:10px;padding:7px 10px;min-width:68px;text-align:center;backdrop-filter:blur(6px)}.stat b{display:block;font-size:17px;font-variant-numeric:tabular-nums}.stat span{font-size:9px;color:#c7d0d6;letter-spacing:1px}
+#message{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#07111a88,#07111acc);padding:22px}
+.panel{width:min(440px,100%);background:#121e29ed;border:1px solid #ffffff24;border-radius:20px;padding:24px;box-shadow:0 20px 70px #0009;text-align:center}.panel h1{font-size:28px;line-height:1;margin:0 0 8px;letter-spacing:2px}.panel p{color:#c5cdd2;font-size:13px;line-height:1.55}.panel button{border:0;border-radius:12px;background:#f2a93b;color:#17130c;font-size:16px;font-weight:900;padding:15px 28px;width:100%;margin-top:10px}
+#controls{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:0;right:0;display:flex;justify-content:space-between;padding:0 18px;pointer-events:none}
+.pad{display:flex;gap:12px}.ctrl{pointer-events:auto;width:68px;height:68px;border-radius:18px;border:1px solid #ffffff55;background:#101820b8;color:white;font-size:28px;font-weight:800;backdrop-filter:blur(8px);touch-action:none;user-select:none}
+#nitro{width:78px;font-size:12px;color:#ffd27c}#hint{position:absolute;bottom:98px;left:0;right:0;text-align:center;font-size:10px;color:#ffffffb8;text-shadow:0 1px 4px #000;pointer-events:none}
+@media(min-width:800px){.ctrl{width:76px;height:76px}#controls{padding:0 6vw}}
+</style></head>
+<body>
+<canvas id="game"></canvas>
+<div id="top"><div class="brand">SHOHIN CARS<small>TEXAS RUN · 27 KM</small></div><div class="stats"><div class="stat"><b id="speed">0</b><span>KM/H</span></div><div class="stat"><b id="place">1/6</b><span>POSITION</span></div><div class="stat"><b id="left">27.0</b><span>KM LEFT</span></div></div></div>
+<div id="hint">◀ / ▶ РУЛЬ · УСКОРЕНИЕ АВТОМАТИЧЕСКОЕ · NITRO</div>
+<div id="controls"><div class="pad"><button class="ctrl" id="leftBtn">◀</button><button class="ctrl" id="rightBtn">▶</button></div><button class="ctrl" id="nitro">NITRO</button></div>
+<div id="message"><div class="panel"><h1>SHOHIN CARS</h1><div style="color:#f2b24d;font-weight:800;letter-spacing:3px">TEXAS DESERT RACE</div><p>27 километров открытой пустынной трассы. Ты против пяти AI-соперников. Обгоняй, держи дорогу и первым пересечь финиш.</p><p style="font-size:11px">Прототип управления для телефона и компьютера.</p><button id="start">НАЧАТЬ ГОНКУ</button></div></div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W=0,H=0,dpr=1,active=false,last=0,elapsed=0,playerX=0,speed=0,distance=0,nitro=0,boost=false,steer=0,shake=0;
+const TOTAL=27000, MAX=255;
+const colors=['#e84b35','#f1bd36','#46a9d5','#d9d9d2','#9b68c9'];
+const rivals=colors.map((c,i)=>({color:c,x:(i%2?1:-1)*(0.22+Math.floor(i/2)*.18),z:180+i*205,speed:190+Math.random()*42,passed:false}));
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function roadCurve(z){return Math.sin(z/1700)*.42+Math.sin(z/5100)*.55}
+function project(z,offset=0){const p=1/(1+z/700);const y=H*.38+(H*.67)*p;const curve=roadCurve(distance+z)*W*.16;const center=W*.5+curve;const half=(W*.47)*p+W*.025;return {x:center+offset*half,y,half,p,center}}
+function polygon(points,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);ctx.closePath();ctx.fill()}
+function drawCar(x,y,w,h,color,player=false){
+ctx.save();ctx.translate(x,y);
+ctx.fillStyle='#0007';ctx.beginPath();ctx.ellipse(0,h*.08,w*.65,h*.17,0,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#17191b';ctx.fillRect(-w*.48,-h*.1,w*.17,h*.55);ctx.fillRect(w*.31,-h*.1,w*.17,h*.55);
+polygon([[-w*.5,0],[-w*.42,-h*.58],[-w*.28,-h*.82],[w*.28,-h*.82],[w*.42,-h*.58],[w*.5,0],[w*.38,h*.1],[-w*.38,h*.1]],color);
+polygon([[-w*.29,-h*.59],[-w*.2,-h*.77],[w*.2,-h*.77],[w*.29,-h*.59]],'#172a37');
+polygon([[-w*.37,-h*.5],[-w*.28,-h*.59],[w*.28,-h*.59],[w*.37,-h*.5]],'#b9d9e5');
+ctx.fillStyle='#ffe7ad';ctx.fillRect(-w*.37,-h*.18,w*.16,h*.08);ctx.fillRect(w*.21,-h*.18,w*.16,h*.08);
+ctx.fillStyle='#ff332b';ctx.fillRect(-w*.38,-h*.02,w*.13,h*.07);ctx.fillRect(w*.25,-h*.02,w*.13,h*.07);
+if(player){ctx.strokeStyle='#ffffff55';ctx.lineWidth=2;ctx.strokeRect(-w*.5,-h*.82,w,h*.92)}
+ctx.restore();
+}
+function draw(){
+ctx.clearRect(0,0,W,H);
+const sky=ctx.createLinearGradient(0,0,0,H*.55);sky.addColorStop(0,'#4b9fca');sky.addColorStop(.62,'#f2b978');sky.addColorStop(1,'#f7d19b');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H*.58);
+const sun=ctx.createRadialGradient(W*.78,H*.17,2,W*.78,H*.17,75);sun.addColorStop(0,'#fff5ce');sun.addColorStop(1,'#ffe3a000');ctx.fillStyle=sun;ctx.fillRect(W*.78-80,H*.17-80,160,160);
+polygon([[0,H*.42],[W*.12,H*.34],[W*.25,H*.4],[W*.42,H*.32],[W*.57,H*.4],[W*.76,H*.33],[W,H*.41],[W,H*.62],[0,H*.62]],'#b77b54');
+polygon([[0,H*.47],[W*.18,H*.4],[W*.3,H*.45],[W*.48,H*.38],[W*.68,H*.45],[W*.85,H*.39],[W,H*.45],[W,H*.65],[0,H*.65]],'#c88c5b');
+ctx.fillStyle='#c99761';ctx.fillRect(0,H*.48,W,H*.52);
+const seg=48, step=TOTAL/seg;
+for(let i=seg;i>=0;i--){const z=i*step+((distance%step));const a=project(z),b=project(z+step);
+const stripe=(Math.floor((distance+z)/step)%2)===0;
+polygon([[0,a.y],[W,a.y],[W,b.y],[0,b.y]],stripe?'#c99a64':'#c4935e');
+const edge=a.half,be=b.half;
+polygon([[a.center-edge,a.y],[a.center+edge,a.y],[b.center+be,b.y],[b.center-be,b.y]],stripe?'#454747':'#414344');
+polygon([[a.center-edge*.94,a.y],[a.center-edge*.88,a.y],[b.center-be*.88,b.y],[b.center-be*.94,b.y]],'#d6d0b8');
+polygon([[a.center+edge*.88,a.y],[a.center+edge*.94,a.y],[b.center+be*.94,b.y],[b.center+be*.88,b.y]],'#d6d0b8');
+if(i%2===0){for(let lane=-1;lane<=1;lane++){const x1=a.center+lane*edge*.31,x2=b.center+lane*be*.31;polygon([[x1-1.5,a.y],[x1+1.5,a.y],[x2+1.5,b.y],[x2-1.5,b.y]],'#eee8d5')}}
+}
+// roadside shrubs, cacti, rocks and fence posts
+for(let n=0;n<34;n++){const z=((n*430-distance%14620)+14620)%14620;const side=n%2?1:-1;const p=project(z,side*1.42);if(p.y<H*.43||p.y>H+20)continue;const s=clamp(p.p*1.4,.08,1.4);const x=p.center+side*p.half*1.2;
+ctx.fillStyle=n%5===0?'#53613c':n%3===0?'#7e7048':'#8a593a';ctx.beginPath();ctx.ellipse(x,p.y,10*s,4*s,0,0,7);ctx.fill();
+if(n%4===0){ctx.fillStyle='#496044';ctx.fillRect(x-3*s,p.y-24*s,6*s,24*s);ctx.fillRect(x-10*s,p.y-18*s,7*s,4*s);ctx.fillRect(x+3*s,p.y-14*s,7*s,4*s)}
+if(n%3===1){ctx.strokeStyle='#765333';ctx.lineWidth=Math.max(1,2*s);ctx.beginPath();ctx.moveTo(x-12*s,p.y-13*s);ctx.lineTo(x-12*s,p.y);ctx.moveTo(x+12*s,p.y-13*s);ctx.lineTo(x+12*s,p.y);ctx.moveTo(x-12*s,p.y-13*s);ctx.lineTo(x+12*s,p.y-13*s);ctx.stroke()}
+}
+// distant road sign
+const sign=project(1150,1.45);if(sign.y>H*.4&&sign.y<H){ctx.fillStyle='#eee4c8';ctx.fillRect(sign.center+sign.half*.95,sign.y-35*sign.p,26*sign.p,15*sign.p);ctx.fillStyle='#294b3b';ctx.font=`${Math.max(5,8*sign.p)}px Arial`;ctx.fillText('TEXAS',sign.center+sign.half*.98,sign.y-25*sign.p)}
+// opponents
+const cars=[...rivals].sort((a,b)=>b.z-a.z);
+for(const car of cars){const p=project(car.z,car.x);if(p.y>H*.35&&p.y<H+80){const cw=clamp(p.p*W*.12,5,65);drawCar(p.center+car.x*p.half,p.y,cw,cw*1.45,car.color)}}
+const pp=project(0,playerX);drawCar(pp.center+playerX*pp.half,H*.84,Math.min(W*.16,94),Math.min(W*.16,94)*1.45,'#f0f0ed',true);
+if(boost){ctx.fillStyle='#fcae39aa';polygon([[W*.43,H*.9],[W*.47,H],[W*.53,H],[W*.57,H*.9]],'#fcae3960')}
+}
+function update(dt){
+if(!active)return;
+const target=boost&&nitro>0?MAX:215;speed+=(target-speed)*Math.min(1,dt*1.1);if(boost&&nitro>0)nitro=Math.max(0,nitro-dt*23);else nitro=Math.min(100,nitro+dt*5);
+playerX=clamp(playerX+steer*dt*1.05,-.88,.88);
+if(Math.abs(playerX)>.78)speed=Math.max(90,speed-dt*42);
+distance+=speed/3.6*dt;elapsed+=dt;
+for(const car of rivals){car.z-=(speed-car.speed)/3.6*dt;if(car.z< -100){car.z=900+Math.random()*1800;car.x=(Math.random()>.5?1:-1)*(.2+Math.random()*.55);car.speed=170+Math.random()*80}}
+const rank=1+rivals.filter(c=>c.z<0).length;
+document.getElementById('speed').textContent=Math.round(speed);document.getElementById('place').textContent=rank+'/6';document.getElementById('left').textContent=Math.max(0,(TOTAL-distance)/1000).toFixed(1);
+if(distance>=TOTAL){active=false;document.querySelector('#message h1').textContent='ФИНИШ!';document.querySelector('#message p').textContent='Ты завершил Texas Run. Время: '+(elapsed/60).toFixed(2)+' мин. Нажми, чтобы проехать ещё раз.';document.getElementById('start').textContent='ЕЩЁ ОДНА ГОНКА';document.getElementById('message').style.display='grid'}
+}
+function frame(t){const dt=Math.min(.04,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+function start(){distance=0;elapsed=0;speed=0;playerX=0;nitro=100;rivals.forEach((c,i)=>{c.z=180+i*205;c.x=(i%2?1:-1)*(.22+Math.floor(i/2)*.18);c.speed=190+Math.random()*42});active=true;document.getElementById('message').style.display='none'}
+document.getElementById('start').addEventListener('click',start);
+function bind(id,val){const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();val(true)});['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,e=>{e.preventDefault();val(false)}))}
+bind('leftBtn',v=>steer=v?-1:0);bind('rightBtn',v=>steer=v?1:0);bind('nitro',v=>boost=v);
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')steer=-1;if(e.key==='ArrowRight'||e.key==='d')steer=1;if(e.key===' '||e.key==='Shift')boost=true;if(e.key==='Enter'&&!active)start()});
+addEventListener('keyup',e=>{if(['ArrowLeft','a','ArrowRight','d'].includes(e.key))steer=0;if(e.key===' '||e.key==='Shift')boost=false});
+})();
+</script></body></html>
