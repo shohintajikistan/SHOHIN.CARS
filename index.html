@@ -152,6 +152,7 @@ async function init(){
  if(initializing||renderer)return;initializing=true;
  try{
   THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+   initRace();
   scene=new THREE.Scene();scene.background=new THREE.Color(0x203c4a);scene.fog=new THREE.Fog(0x203c4a,12,28);
   camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,100);
   renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;garage.insertBefore(renderer.domElement,garage.firstChild);
