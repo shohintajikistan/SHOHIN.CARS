@@ -34,9 +34,8 @@ jobs:
           wget -q https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz -O templates.tpz
           mkdir -p "$HOME/.local/share/godot/export_templates/4.8.stable"
           unzip -q templates.tpz -d "$HOME/.local/share/godot/export_templates/4.8.stable"
-          find "$HOME/.local/share/godot/export_templates/4.8.stable" -type f \\
-            \( -name 'web_nothreads_debug.zip' -o -name 'web_nothreads_release.zip' \) \\
-            -exec cp {} "$HOME/.local/share/godot/export_templates/4.8.stable/" \\
+          find "$HOME/.local/share/godot/export_templates/4.8.stable" -type f -name 'web_nothreads_release.zip' -exec cp {} "$HOME/.local/share/godot/export_templates/4.8.stable/" \\;
+          find "$HOME/.local/share/godot/export_templates/4.8.stable" -type f -name 'web_nothreads_debug.zip' -exec cp {} "$HOME/.local/share/godot/export_templates/4.8.stable/" \\;
           test -f "$HOME/.local/share/godot/export_templates/4.8.stable/web_nothreads_release.zip"
 
       - name: Import and export Godot browser game
