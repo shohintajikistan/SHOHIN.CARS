@@ -44,3 +44,5 @@ jobs:
           chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
       - name: Import and parse project
         run: /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --editor --path godot --quit
+      - name: Smoke-test the 3D scene
+        run: /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path godot --quit-after 3
