@@ -1,6 +1,8 @@
 extends Node3D
 
-var car: RallyCar
+const RallyCarScript = preload("res://scripts/car_controller.gd")
+
+var car
 var camera: Camera3D
 var speed_label: Label
 var help_label: Label
@@ -117,7 +119,7 @@ func _scatter_desert() -> void:
 			add_child(cactus)
 
 func _create_car() -> void:
-	car = RallyCar.new()
+	car = RallyCarScript.new()
 	car.name = "PlayerRallyCar"
 	car.position = Vector3(0, 1.1, 0)
 	var collision := CollisionShape3D.new()
