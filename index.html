@@ -158,7 +158,7 @@ addEventListener('keyup',e=>{if(['ArrowLeft','a','ArrowRight','d'].includes(e.ke
 const garage=document.getElementById('garage'), error=document.getElementById('garageError');
 let THREE,renderer,scene,camera,carGroup,models=[],modelIndex=0,drag=false,lastX=0,lastY=0,rotY=-.55,rotX=.12,zoom=7.4,initializing=false;
 const carColors=[0xe84432,0xf2bd35,0x24b9a8,0xd6dbe0],carScales=[[1,1,1],[1.1,1.02,1.08],[.94,.78,1.18],[1.16,1.12,1.02]];
-let raceRenderer,raceScene,raceCamera,racePlayer,raceCars=[],raceRoadReady=false,raceActive=false,raceSpeed=0,raceDistance=0,raceNitro=100,raceSteer=0,raceBoost=false,raceLast=0,raceDriftClock=0,raceThrottle=false,raceBrake=false,audioCtx=null,engineOsc=null,engineOsc2=null,engineGain=null,engineFilter=null,dustGeometry,dustPoints,dustPositions,dustParticles=[];
+let raceRenderer,raceScene,raceCamera,racePlayer,raceCars=[],raceRoadReady=false,raceActive=false,raceSpeed=0,raceDistance=0,raceNitro=100,raceSteer=0,raceBoost=false,raceLast=0,raceDriftClock=0,raceThrottle=false,raceBrake=false,audioCtx=null,engineOsc=null,engineOsc2=null,engineOsc3=null,engineOsc4=null,engineGain=null,engineFilter=null,dustGeometry,dustPoints,dustPositions,dustParticles=[];
 async function init(){
  if(initializing||renderer)return;initializing=true;
  try{
@@ -310,7 +310,8 @@ function initRace(){
  // Pale sandy shoulders and dark compacted wheel ruts follow the road bends.
  function ribbon(offset,bandWidth,yOff,color,materialType='standard'){const v=[],ids=[];for(let i=0;i<=segments;i++){const z=i*step,x=roadX(z)+offset,y=roadY(z)+yOff;v.push(x-bandWidth/2,y,z,x+bandWidth/2,y,z);if(i<segments){const k=i*2;ids.push(k,k+2,k+1,k+1,k+2,k+3)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(ids);g.computeVertexNormals();const material=materialType==='basic'?new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}):new THREE.MeshStandardMaterial({color,roughness:1,side:THREE.DoubleSide});raceScene.add(new THREE.Mesh(g,material))}
  for(const side of [-1,1])ribbon(side*8.1,1.4,-.03,0xdcb477);
- for(const lane of [-.31,.31])ribbon(lane*width,.38,.012,0x88532f,'basic');
+ // Two deep compacted tire grooves directly under the car's wheel paths.
+ for(const side of [-1,1]){ribbon(side*.92,.52,.035,0x704326,'basic');ribbon(side*.92,.16,.044,0x4e301f,'basic');}
  // Instanced rocks and cacti keep the long desert light on mobile GPUs.
  const rockGeo=new THREE.DodecahedronGeometry(1,0),rockMat=new THREE.MeshStandardMaterial({color:0x966447,roughness:1});
  const rocks=new THREE.InstancedMesh(rockGeo,rockMat,520),dummy=new THREE.Object3D();
@@ -339,10 +340,28 @@ function initRace(){
 }
 function startEngineAudio(){
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
- if(!audioCtx){audioCtx=new AC();engineOsc=audioCtx.createOscillator();engineOsc2=audioCtx.createOscillator();engineFilter=audioCtx.createBiquadFilter();engineGain=audioCtx.createGain();engineOsc.type='sawtooth';engineOsc2.type='triangle';engineFilter.type='lowpass';engineFilter.frequency.value=650;engineGain.gain.value=0;engineOsc.connect(engineFilter);engineOsc2.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(audioCtx.destination);engineOsc.start();engineOsc2.start()}
+ if(!audioCtx){
+  audioCtx=new AC();engineFilter=audioCtx.createBiquadFilter();engineGain=audioCtx.createGain();engineFilter.type='lowpass';engineFilter.frequency.value=520;engineFilter.Q.value=.7;engineGain.gain.value=0;
+  const mix=audioCtx.createGain();mix.gain.value=.72;engineFilter.connect(mix);mix.connect(engineGain);engineGain.connect(audioCtx.destination);
+  engineOsc=audioCtx.createOscillator();engineOsc.type='sawtooth';engineOsc.connect(engineFilter);
+  engineOsc2=audioCtx.createOscillator();engineOsc2.type='square';const g2=audioCtx.createGain();g2.gain.value=.16;engineOsc2.connect(g2);g2.connect(engineFilter);
+  engineOsc3=audioCtx.createOscillator();engineOsc3.type='triangle';const g3=audioCtx.createGain();g3.gain.value=.28;engineOsc3.connect(g3);g3.connect(engineFilter);
+  engineOsc4=audioCtx.createOscillator();engineOsc4.type='sine';const g4=audioCtx.createGain();g4.gain.value=.22;engineOsc4.connect(g4);g4.connect(engineFilter);
+  [engineOsc,engineOsc2,engineOsc3,engineOsc4].forEach(o=>o.start());
+ }
  if(audioCtx.state==='suspended')audioCtx.resume();
 }
-function updateEngineAudio(){if(!audioCtx||!engineOsc)return;const t=audioCtx.currentTime,rpm=650+raceSpeed*47+(raceThrottle?350:0)+(raceBoost?420:0);engineOsc.frequency.setTargetAtTime(rpm/60*2.1,t,.08);engineOsc2.frequency.setTargetAtTime(rpm/60*1.04,t,.08);engineFilter.frequency.setTargetAtTime(380+raceSpeed*24+(raceThrottle?500:0),t,.1);engineGain.gain.setTargetAtTime(raceActive?.095:0,t,.12)}
+function updateEngineAudio(){
+ if(!audioCtx||!engineOsc)return;
+ const t=audioCtx.currentTime,rpm=720+raceSpeed*39+(raceThrottle?520:0)+(raceBoost?360:0);
+ const base=rpm/60;
+ engineOsc.frequency.setTargetAtTime(base*1.02,t,.055);
+ engineOsc2.frequency.setTargetAtTime(base*2.01,t,.06);
+ engineOsc3.frequency.setTargetAtTime(base*.5,t,.07);
+ engineOsc4.frequency.setTargetAtTime(base*3.02,t,.05);
+ engineFilter.frequency.setTargetAtTime(420+raceSpeed*22+(raceThrottle?720:0)+(raceBoost?350:0),t,.09);
+ engineGain.gain.setTargetAtTime(raceActive?(raceThrottle?.16:.095):0,t,.12);
+}
 function raceFrame(t){
  requestAnimationFrame(raceFrame);if(!raceRoadReady)return;const dt=Math.min(.04,(t-raceLast)/1000||0);raceLast=t;
  if(raceActive){
@@ -352,10 +371,10 @@ function raceFrame(t){
    raceDistance+=raceSpeed*dt;
    const playerZ=raceDistance+16,playerX=roadX(playerZ)+racePlayer.userData.x,roadYaw=-Math.atan2(roadX(playerZ+5)-roadX(playerZ-5),10),driftAmount=THREE.MathUtils.clamp(racePlayer.userData.vx*.026,-.62,.62);
    racePlayer.position.set(playerX,roadY(playerZ)+.04,playerZ);racePlayer.rotation.y=roadYaw+driftAmount+raceSteer*.12;racePlayer.rotation.z=-racePlayer.userData.vx*.022;
-   racePlayer.userData.wheels.forEach((w,i)=>{w.rotation.x-=raceSpeed*dt*1.8;if(i===1||i===3)w.rotation.y=raceSteer*.24});
+   racePlayer.userData.wheels.forEach((w,i)=>{w.rotation.x-=raceSpeed*dt/.405;if(i===1||i===3)w.rotation.y=raceSteer*.24});
    const drifting=Math.abs(racePlayer.userData.vx)>1.05&&Math.abs(raceSteer)>.1;if(drifting){raceDriftClock+=dt;if(raceDriftClock>.035){raceDriftClock=0;for(const side of [-1,1]){const p=dustParticles.find(q=>q.life<=0);if(p){p.life=1;p.x=playerX-Math.sin(racePlayer.rotation.y)*1.7+Math.cos(racePlayer.rotation.y)*side*.72;p.y=roadY(playerZ)+.24;p.z=playerZ-Math.cos(racePlayer.rotation.y)*1.7-Math.sin(racePlayer.rotation.y)*side*.72;p.vx=-racePlayer.userData.vx*.16+(Math.random()-.5)*1.8;p.vy=.8+Math.random()*1.4;p.vz=-raceSpeed*.18-Math.random()*2}}}}
    for(let i=0;i<dustParticles.length;i++){const p=dustParticles[i];if(p.life>0){p.life-=dt*1.15;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vx*=Math.exp(-.7*dt);p.vy-=.8*dt}dustPositions[i*3]=p.x;dustPositions[i*3+1]=p.y;dustPositions[i*3+2]=p.z}dustGeometry.attributes.position.needsUpdate=true;dustGeometry.computeBoundingSphere();
-   raceCars.forEach((car,i)=>{const ud=car.userData;ud.gap-=((raceSpeed-ud.speed)*dt);const z=raceDistance+ud.gap;car.position.set(roadX(z)+ud.lane,roadY(z)+.04,z);car.rotation.y=-Math.atan2(roadX(z+5)-roadX(z-5),10);car.userData.wheels.forEach(w=>w.rotation.x-=ud.speed*dt*1.8);if(ud.gap< -16){ud.gap=170+Math.random()*110;ud.lane=(Math.random()-.5)*7}});
+   raceCars.forEach((car,i)=>{const ud=car.userData;ud.gap-=((raceSpeed-ud.speed)*dt);const z=raceDistance+ud.gap;car.position.set(roadX(z)+ud.lane,roadY(z)+.04,z);car.rotation.y=-Math.atan2(roadX(z+5)-roadX(z-5),10);car.userData.wheels.forEach(w=>w.rotation.x-=ud.speed*dt/.405);if(ud.gap< -16){ud.gap=170+Math.random()*110;ud.lane=(Math.random()-.5)*7}});
   document.getElementById('speed').textContent=Math.round(raceSpeed*3.6);document.getElementById('left').textContent=Math.max(0,(27000-raceDistance)/1000).toFixed(1);document.getElementById('place').textContent=(1+raceCars.filter(c=>c.userData.gap<0).length)+'/6';document.getElementById('raceProgressFill').style.width=(Math.min(100,raceDistance/27000*100)).toFixed(2)+'%';document.getElementById('raceStatus').textContent='RACE LIVE · '+(raceDistance/1000).toFixed(2)+' / 27 KM';
   if(raceDistance>=27000){raceActive=false;document.getElementById('raceStatus').textContent='FINISH · 27 KM';document.querySelector('#message h1').textContent='ФИНИШ!';document.querySelector('#message p').textContent='Финиш ралли!';document.getElementById('message').style.display='grid'}
  }
