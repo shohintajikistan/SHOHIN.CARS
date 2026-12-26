@@ -47,7 +47,7 @@ jobs:
       - name: Keep previous browser prototype
         run: |
           mkdir -p site/legacy
-          tar --exclude=.git --exclude=godot-src -cf - . | tar -xf - -C site/legacy
+          tar --exclude=.git --exclude=godot-src --exclude=site -cf - . | tar -xf - -C site/legacy
           cat > site/legacy/README.txt <<'EOF'
           Previous browser prototype. The new Godot 4.8 game is at the site root.
           EOF
