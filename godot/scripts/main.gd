@@ -74,10 +74,54 @@ func _create_world() -> void:
 	plane.subdivide_depth = 80
 	ground.mesh = plane
 	ground.position.y = -0.12
-	var sand := StandardMaterial3D.new()
-	sand.albedo_color = Color(0.62, 0.43, 0.25)
-	sand.roughness = 1.0
-	sand.uv1_scale = Vector3(90, 90, 1)
+	var sand := ShaderMaterial.new()
+	var sand_shader := Shader.new()
+	sand_shader.code = """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+varying vec3 world_pos;
+float hash21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+float noise2(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+		mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 p) {
+	float v = 0.0;
+	float a = 0.5;
+	for (int i = 0; i < 5; i++) {
+		v += noise2(p) * a;
+		p = p * 2.03 + vec2(17.1, 9.2);
+		a *= 0.5;
+	}
+	return v;
+}
+void vertex() {
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	vec2 p = world_pos.xz * 0.72;
+	float broad = fbm(p * 0.16);
+	float grain = fbm(p * 3.8);
+	float fine = hash21(floor(p * 95.0));
+	float ripples = sin(p.y * 7.0 + fbm(p * 0.7) * 5.0) * 0.5 + 0.5;
+	float tone = broad * 0.20 + grain * 0.10 + ripples * 0.035 + fine * 0.035;
+	vec3 dark_sand = vec3(0.30, 0.205, 0.115);
+	vec3 light_sand = vec3(0.78, 0.60, 0.37);
+	vec3 sand_color = mix(dark_sand, light_sand, clamp(0.22 + tone, 0.0, 1.0));
+	float pebbles = smoothstep(0.78, 0.96, fine) * 0.12;
+	ALBEDO = mix(sand_color, sand_color * 0.48, pebbles);
+	ROUGHNESS = 0.98;
+	SPECULAR = 0.12;
+}
+"""
+	sand.shader = sand_shader
 	ground.material_override = sand
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ground)
@@ -152,7 +196,7 @@ func _create_ui() -> void:
 	root.add_child(speed_label)
 
 	help_label = Label.new()
-	help_label.text = "GODOT 4.8  •  DESERT TEST"
+	help_label.text = "HOLD GAS TO DRIVE  •  A/D OR ◀ ▶ TO STEER"
 	help_label.position = Vector2(22, 54)
 	help_label.add_theme_font_size_override("font_size", 12)
 	help_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.75))
