@@ -24,7 +24,7 @@ func _physics_process(_delta: float) -> void:
 
 func _process(delta: float) -> void:
 	if car and camera:
-		var target := car.global_position + Vector3(0, 4.4, 9.2)
+		var target: Vector3 = car.global_position + Vector3(0, 4.4, 9.2)
 		camera.global_position = camera.global_position.lerp(target, 1.0 - exp(-4.0 * delta))
 		camera.look_at(car.global_position + Vector3(0, 0.8, -2.0), Vector3.UP)
 
