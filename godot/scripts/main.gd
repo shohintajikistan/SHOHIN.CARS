@@ -7,6 +7,10 @@ var camera: Camera3D
 var speed_label: Label
 var help_label: Label
 var held := {"gas": false, "brake": false, "left": false, "right": false}
+var track_last_positions: Array[Vector3] = []
+var track_segments: Array[MeshInstance3D] = []
+var normal_track_material: StandardMaterial3D
+var drift_track_material: StandardMaterial3D
 
 func _ready() -> void:
 	_create_world()
@@ -16,9 +20,10 @@ func _ready() -> void:
 
 func _physics_process(_delta: float) -> void:
 	if car:
-		car.throttle = (1.0 if held.gas else 0.0) - (1.0 if held.brake else 0.0)
-		car.brake = 1.0 if held.brake and car.linear_velocity.length() > 1.0 else 0.0
+		car.throttle = 1.0 if held.gas else 0.0
+		car.brake = 1.0 if held.brake and car.linear_velocity.length() > 0.6 else 0.0
 		car.steering = (1.0 if held.right else 0.0) - (1.0 if held.left else 0.0)
+		_update_tire_tracks()
 		if speed_label:
 			speed_label.text = "%03d KM/H" % int(car.linear_velocity.length() * 3.6)
 
@@ -64,6 +69,10 @@ func _create_world() -> void:
 	shape.size = Vector3(2000, 1, 2000)
 	collision.shape = shape
 	collision.position.y = -0.5
+	var ground_physics := PhysicsMaterial.new()
+	ground_physics.friction = 1.25
+	ground_physics.rough = true
+	ground_body.physics_material_override = ground_physics
 	ground_body.add_child(collision)
 	add_child(ground_body)
 
@@ -172,6 +181,46 @@ func _create_car() -> void:
 	collision.shape = shape
 	car.add_child(collision)
 	add_child(car)
+	normal_track_material = StandardMaterial3D.new()
+	normal_track_material.albedo_color = Color(0.39, 0.27, 0.17)
+	normal_track_material.roughness = 1.0
+	normal_track_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	drift_track_material = StandardMaterial3D.new()
+	drift_track_material.albedo_color = Color(0.20, 0.13, 0.085)
+	drift_track_material.roughness = 1.0
+	track_last_positions = [_rear_wheel_world(-1.0), _rear_wheel_world(1.0)]
+
+func _rear_wheel_world(side: float) -> Vector3:
+	var p: Vector3 = car.global_transform * Vector3(side * 0.72, -0.43, 1.34)
+	p.y = 0.018
+	return p
+
+func _update_tire_tracks() -> void:
+	if not car or track_last_positions.size() != 2:
+		return
+	var current := [_rear_wheel_world(-1.0), _rear_wheel_world(1.0)]
+	for i in range(2):
+		var previous: Vector3 = track_last_positions[i]
+		var next: Vector3 = current[i]
+		var distance := previous.distance_to(next)
+		if distance > 0.28 and distance < 3.0 and car.linear_velocity.length() > 1.5:
+			var mark := MeshInstance3D.new()
+			var tread := BoxMesh.new()
+			tread.size = Vector3(0.17, 0.018, distance + 0.06)
+			mark.mesh = tread
+			mark.material_override = drift_track_material if car.drift_amount > 0.25 else normal_track_material
+			mark.position = (previous + next) * 0.5
+			mark.position.y = 0.018
+			mark.look_at(mark.position + (next - previous).normalized(), Vector3.UP)
+			mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mark)
+			track_segments.append(mark)
+			if track_segments.size() > 420:
+				var oldest := track_segments.pop_front()
+				oldest.queue_free()
+			track_last_positions[i] = next
+		elif distance >= 3.0:
+			track_last_positions[i] = next
 
 func _create_camera() -> void:
 	camera = Camera3D.new()
@@ -196,7 +245,7 @@ func _create_ui() -> void:
 	root.add_child(speed_label)
 
 	help_label = Label.new()
-	help_label.text = "HOLD GAS TO DRIVE  •  A/D OR ◀ ▶ TO STEER"
+	help_label.text = "GAS TO DRIVE  •  BRAKE + TURN TO DRIFT"
 	help_label.position = Vector2(22, 54)
 	help_label.add_theme_font_size_override("font_size", 12)
 	help_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.75))
