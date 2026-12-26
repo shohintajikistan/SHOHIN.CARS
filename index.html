@@ -135,8 +135,7 @@ const rank=1+rivals.filter(c=>c.z<0).length;
 document.getElementById('speed').textContent=Math.round(speed);document.getElementById('place').textContent=rank+'/6';document.getElementById('left').textContent=Math.max(0,(TOTAL-distance)/1000).toFixed(1);
 if(distance>=TOTAL){active=false;document.querySelector('#message h1').textContent='ФИНИШ!';document.querySelector('#message p').textContent='Ты завершил Texas Run. Время: '+(elapsed/60).toFixed(2)+' мин. Нажми, чтобы проехать ещё раз.';document.getElementById('start').textContent='ЕЩЁ ОДНА ГОНКА';document.getElementById('message').style.display='grid'}
 }
-function frame(t){const dt=Math.min(.04,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(frame)}
-requestAnimationFrame(frame);
+function frame(t){} // Legacy 2D renderer disabled; 3D rally renderer owns the race.
 function start(){distance=0;elapsed=0;speed=0;playerX=0;lateralVelocity=0;nitro=100;rivals.forEach((c,i)=>{c.z=180+i*205;c.x=(i%2?1:-1)*(.22+Math.floor(i/2)*.18);c.speed=190+Math.random()*42});active=true;document.getElementById('message').style.display='none'}
 document.getElementById('start').addEventListener('click',start);
 function bind(id,val){const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();val(true)});['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,e=>{e.preventDefault();val(false)}))}
