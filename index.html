@@ -148,7 +148,7 @@ if(distance>=TOTAL){active=false;document.querySelector('#message h1').textConte
 function frame(t){} // Legacy 2D renderer disabled; 3D rally renderer owns the race.
 function start(){distance=0;elapsed=0;speed=0;playerX=0;lateralVelocity=0;nitro=100;rivals.forEach((c,i)=>{c.z=180+i*205;c.x=(i%2?1:-1)*(.22+Math.floor(i/2)*.18);c.speed=190+Math.random()*42});active=true;document.getElementById('message').style.display='none'}
 document.getElementById('start').addEventListener('click',start);
-function bind(id,val){const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();val(true)});['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,e=>{e.preventDefault();val(false)}))}
+function bind(id,val){const el=document.getElementById(id);if(!el)return;el.addEventListener('pointerdown',e=>{e.preventDefault();val(true)});['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,e=>{e.preventDefault();val(false)}))}
 bind('leftBtn',v=>steer=v?-1:0);bind('rightBtn',v=>steer=v?1:0);bind('nitro',v=>boost=v);
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')steer=-1;if(e.key==='ArrowRight'||e.key==='d')steer=1;if(e.key===' '||e.key==='Shift')boost=true;if(e.key==='Enter'&&!active)start()});
 addEventListener('keyup',e=>{if(['ArrowLeft','a','ArrowRight','d'].includes(e.key))steer=0;if(e.key===' '||e.key==='Shift')boost=false});
