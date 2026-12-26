@@ -27,6 +27,10 @@ jobs:
           mkdir -p godot/models
           curl -fL --retry 3 "https://tevy.dev/models/rally-car/v1/lod0.glb" -o godot/models/rally-car.glb
           test "$(head -c 4 godot/models/rally-car.glb)" = "glTF"
+          npm install --global @gltf-transform/cli
+          gltf-transform copy godot/models/rally-car.glb /tmp/rally-car-unpacked.glb
+          gltf-transform dequantize /tmp/rally-car-unpacked.glb godot/models/rally-car.glb
+          test "$(head -c 4 godot/models/rally-car.glb)" = "glTF"
           ls -lh godot/models/rally-car.glb
       - name: Save model asset to branch
         run: |
