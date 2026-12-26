@@ -11,16 +11,18 @@
 .panel{width:min(440px,100%);background:#121e29ed;border:1px solid #ffffff24;border-radius:20px;padding:24px;box-shadow:0 20px 70px #0009;text-align:center}.panel h1{font-size:28px;line-height:1;margin:0 0 8px;letter-spacing:2px}.panel p{color:#c5cdd2;font-size:13px;line-height:1.55}.panel button{border:0;border-radius:12px;background:#f2a93b;color:#17130c;font-size:16px;font-weight:900;padding:15px 28px;width:100%;margin-top:10px}
 #controls{z-index:4;position:absolute;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:0;right:0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 13px;pointer-events:none}
 .ctrl{pointer-events:auto;border:1px solid #ffffff66;background:#101820c9;color:white;backdrop-filter:blur(8px);touch-action:none;user-select:none;-webkit-user-select:none}
-#steerWheel{pointer-events:auto;width:116px;height:116px;border:9px solid #d5dce0;border-radius:50%;position:relative;background:#14212b99;box-shadow:0 3px 14px #0009;touch-action:none;transform-origin:50% 50%;transition:transform .045s linear}
-#steerWheel:before{content:'';position:absolute;left:calc(50% - 4px);top:0;width:8px;height:100%;background:#b8c3c9;border-radius:5px}
-#steerWheel:after{content:'';position:absolute;left:0;top:calc(50% - 4px);width:100%;height:8px;background:#b8c3c9;border-radius:5px}
-#wheelHub{position:absolute;z-index:1;left:calc(50% - 12px);top:calc(50% - 12px);width:24px;height:24px;border-radius:50%;background:#e3a443;border:3px solid #29343b}
-#pedals{pointer-events:auto;display:flex;align-items:flex-end;gap:9px}
-.pedal{width:64px;height:94px;border-radius:15px 15px 19px 19px;font-size:12px;font-weight:900;letter-spacing:.5px;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;box-shadow:0 4px 12px #0008}
-#gas{background:linear-gradient(145deg,#248d58,#145b3a);border:2px solid #75d8a1}
-#brake{background:linear-gradient(145deg,#bd4b3e,#75251e);border:2px solid #ff9b89}
-#nitro{position:absolute;right:16px;bottom:120px;width:66px;height:42px;border-radius:12px;font-size:11px;color:#ffd27c}
-#controls button:active{filter:brightness(1.3);transform:scale(.97)}
+#steeringButtons{pointer-events:auto;display:flex;align-items:flex-end;gap:9px}
+.steerBtn{width:58px;height:66px;border-radius:17px;border:1px solid #d9e2e8;background:linear-gradient(155deg,#455967,#172832 72%);color:#fff;font-size:30px;font-weight:900;line-height:1;box-shadow:0 5px 0 #09131a,0 7px 13px #0008;touch-action:none;opacity:.5;transition:transform .08s,opacity .08s,filter .08s}
+#pedals{pointer-events:auto;display:flex;align-items:flex-end;gap:10px}
+.pedal{position:relative;width:58px;height:104px;border-radius:13px 13px 18px 18px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;font-size:10px;font-weight:900;letter-spacing:.8px;color:#f4f7f8;box-shadow:0 6px 0 #080d11,0 9px 14px #0009;touch-action:none;opacity:.5;transition:transform .08s,opacity .08s,filter .08s;overflow:hidden}
+.pedal:before{content:'';position:absolute;inset:7px 8px 29px;border-radius:8px;background:repeating-linear-gradient(135deg,#ffffff45 0 3px,#00000012 3px 7px);border:1px solid #ffffff55;box-shadow:inset 0 1px 5px #0008}
+.pedal:after{content:'';position:absolute;left:9px;right:9px;bottom:9px;height:9px;border-radius:4px;background:repeating-linear-gradient(90deg,#ffffff65 0 4px,#1118 4px 7px)}
+.pedal span{position:relative;z-index:1;margin-top:53px;text-shadow:0 1px 3px #000}
+#gas{background:linear-gradient(145deg,#b9c7cc,#4d6068 48%,#1b2b32);border:2px solid #d8e2e5}
+#brake{background:linear-gradient(145deg,#b9c7cc,#596b72 48%,#202e34);border:2px solid #d8e2e5}
+#nitro{position:absolute;right:16px;bottom:120px;width:66px;height:42px;border-radius:12px;font-size:11px;color:#ffd27c;opacity:.5}
+#controls button:active,.ctrl.is-pressed{filter:brightness(1.35);opacity:.92;transform:translateY(5px) scale(.97);box-shadow:0 1px 0 #080d11,0 3px 7px #0008}
+@media(min-width:800px){.steerBtn{width:68px;height:76px}.pedal{width:68px;height:116px}#controls{padding:0 6vw}}
 #worldBtn{position:absolute;top:72px;right:12px;z-index:8;border:1px solid #ffffff66;background:#a66a2add;color:#fff;border-radius:11px;padding:9px 12px;font-weight:900;letter-spacing:1px;font-size:11px}#garageBtn{position:absolute;top:72px;left:12px;z-index:8;border:1px solid #ffffff55;background:#172a35dd;color:#fff;border-radius:11px;padding:9px 12px;font-weight:800;letter-spacing:1px;font-size:11px}
 #garage{display:none;position:fixed;inset:0;z-index:20;background:radial-gradient(ellipse at 50% 35%,#28495a,#101820 70%);touch-action:none}
 #garage canvas{width:100%;height:100%;display:block;touch-action:none}
@@ -31,15 +33,15 @@
 #garageFoot span{font-size:11px;color:#d9e9ed;text-shadow:0 2px 5px #000}
 #garageError{display:none;position:absolute;inset:0;place-items:center;text-align:center;padding:30px;background:#101820ee}
 #hint{z-index:4;position:absolute;bottom:98px;left:0;right:0;text-align:center;font-size:10px;color:#ffffffb8;text-shadow:0 1px 4px #000;pointer-events:none}
-@media(min-width:800px){#steerWheel{width:142px;height:142px}.pedal{width:76px;height:112px}#controls{padding:0 6vw}}
+
 </style></head>
 <body>
 <canvas id="game"></canvas><canvas id="race3d"></canvas>
 <div id="top"><div class="brand">SHOHIN CARS<small id="raceStatus">READY · 27 KM RALLY</small></div><div class="stats"><div class="stat"><b id="speed">0</b><span>KM/H</span></div><div class="stat"><b id="place">1/6</b><span>POSITION</span></div><div class="stat"><b id="left">27.0</b><span>KM LEFT</span></div></div></div><div id="raceProgress"><i id="raceProgressFill"></i></div>
 <button id="garageBtn">🚙 3D CAR GARAGE</button><button id="worldBtn">🌵 OPEN WORLD</button>
 <div id="garage"><div id="garageHead"><strong>SHOHIN · 3D RALLY GARAGE</strong><button class="gbtn" id="closeGarage">✕ CLOSE</button></div><div id="garageFoot"><button class="gbtn" id="prevCar">◀ MODEL</button><span>DRAG TO ROTATE · PINCH/SCROLL TO ZOOM</span><button class="gbtn" id="nextCar">MODEL ▶</button></div><div id="garageError">Не удалось загрузить 3D-модуль. Проверь подключение к интернету.</div></div>
-<div id="hint">РУЛЬ — ПОВОРАЧИВАЙ · ПРАВАЯ ПЕДАЛЬ — ГАЗ · ЛЕВАЯ — ТОРМОЗ</div>
-<div id="controls"><div id="steerWheel" aria-label="Руль"><div id="wheelHub"></div></div><div id="pedals"><button class="ctrl pedal" id="brake">ТОРМОЗ</button><button class="ctrl pedal" id="gas">ГАЗ</button></div></div><button class="ctrl" id="nitro">NITRO</button>
+<div id="hint">СТРЕЛКИ — ПОВОРОТ · ПРАВАЯ ПЕДАЛЬ — ГАЗ · ЛЕВАЯ — ТОРМОЗ</div>
+<div id="controls"><div id="steeringButtons"><button class="ctrl steerBtn" id="leftBtn" aria-label="Поворот налево">‹</button><button class="ctrl steerBtn" id="rightBtn" aria-label="Поворот направо">›</button></div><div id="pedals"><button class="ctrl pedal" id="brake" aria-label="Тормоз"><span>ТОРМОЗ</span></button><button class="ctrl pedal" id="gas" aria-label="Газ"><span>ГАЗ</span></button></div></div><button class="ctrl" id="nitro">NITRO</button>
 <div id="message"><div class="panel"><h1>SHOHIN CARS</h1><div style="color:#f2b24d;font-weight:800;letter-spacing:3px">TEXAS SAND RALLY</div><p>27 километров песчаной раллийной трассы. Ты против пяти AI-соперников. Обгоняй, держи дорогу и первым пересечь финиш.</p><p style="font-size:11px">Прототип управления для телефона и компьютера.</p><button id="start">НАЧАТЬ ГОНКУ</button></div></div>
 <script>
 (()=>{
@@ -327,13 +329,8 @@ function initRace(){
  raceCars=cols.map((c,i)=>{const car=makeCar(c);const shapes=[[1,1,1],[1.12,1.04,1.08],[.91,.86,1.16],[1.08,.94,.92],[.96,1.12,1.04]];car.scale.set(...shapes[i]);const dark=mat(0x20282b,.48,.5),metal=mat(0x9ba6ad,.32,.78);if(i===0){box(car,1.72,.16,.16,0,.66,1.88,metal);box(car,1.3,.18,.13,0,1.58,-.92,dark)}if(i===1){box(car,1.28,.34,.95,0,.84,-1.02,dark);box(car,1.36,.12,1.02,0,1.06,-1.02,metal)}if(i===2){box(car,1.88,.1,.38,0,1.58,-.9,paintFor(c));for(const side of [-1,1])box(car,.14,.14,.18,side*.68,1.68,-.9,metal)}if(i===3){box(car,1.72,.12,.22,0,1.55,-1.1,dark);for(let j=-2;j<=2;j++)box(car,.1,.2,.1,j*.3,1.72,-1.1,metal)}if(i===4){box(car,1.65,.18,.16,0,.62,1.92,metal);box(car,1.52,.1,.2,0,1.62,-.96,dark)}car.userData={gap:25+i*18,lane:(i%2?1:-1)*(1.6+(i%3)*.85),laneTarget:(i%2?1:-1)*(1.6+(i%3)*.85),speed:64+i*2.4,laneTimer:1.5+i*.8};raceScene.add(car);return car});
  raceCars.forEach(c=>{c.traverse(o=>{if(o.isMesh)o.castShadow=true})});racePlayer.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});raceRoadReady=true;
  document.getElementById('start').addEventListener('click',()=>{if(racePlayer)raceScene.remove(racePlayer);racePlayer=makeCar(carColors[modelIndex]);racePlayer.scale.set(...carScales[modelIndex]);raceScene.add(racePlayer);raceActive=true;raceDistance=0;raceSpeed=0;raceNitro=100;document.getElementById('raceStatus').textContent='RACE LIVE · 0.00 / 27 KM';document.getElementById('raceProgressFill').style.width='0%';document.getElementById('speed').textContent='0';document.getElementById('left').textContent='27.0';document.getElementById('place').textContent='1/6';raceThrottle=false;raceBrake=false;raceSteer=0;document.getElementById('steerWheel').style.transform='rotate(0deg)';racePlayer.userData.x=0;racePlayer.userData.vx=0;startEngineAudio();raceCars.forEach((c,i)=>{c.userData.gap=18+i*12;c.userData.lane=(i%2?1:-1)*(1.6+(i%3)*.85);c.userData.laneTarget=c.userData.lane;c.userData.laneTimer=1.5+i*.8})});
- const wheel=document.getElementById('steerWheel'),hub=document.getElementById('wheelHub');let wheelPointer=null,wheelStartX=0,wheelStartSteer=0;
-  wheel.addEventListener('pointerdown',e=>{e.preventDefault();wheelPointer=e.pointerId;wheelStartX=e.clientX;wheelStartSteer=raceSteer;wheel.setPointerCapture(e.pointerId)});
-  wheel.addEventListener('pointermove',e=>{if(wheelPointer!==e.pointerId)return;raceSteer=THREE.MathUtils.clamp(wheelStartSteer+(e.clientX-wheelStartX)/54,-1,1);wheel.style.transform='rotate('+(raceSteer*135)+'deg)';hub.style.transform='rotate('+(-raceSteer*115)+'deg)'});
-  const releaseWheel=()=>{wheelPointer=null;raceSteer=0;wheel.style.transform='rotate(0deg)';hub.style.transform='rotate(0deg)'};
-  wheel.addEventListener('pointerup',releaseWheel);wheel.addEventListener('pointercancel',releaseWheel);
-  const hold=(id,set)=>{const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);set(true)});['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>set(false)))};
-  hold('gas',v=>raceThrottle=v);hold('brake',v=>raceBrake=v);hold('nitro',v=>raceBoost=v);
+ const hold=(id,set)=>{const el=document.getElementById(id);let activePointer=null;el.addEventListener('pointerdown',e=>{e.preventDefault();activePointer=e.pointerId;el.setPointerCapture(e.pointerId);el.classList.add('is-pressed');set(true)});const release=e=>{if(activePointer===null||(e&&e.pointerId!==activePointer))return;activePointer=null;el.classList.remove('is-pressed');set(false)};['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,release))};
+  hold('leftBtn',v=>raceSteer=v?-1:0);hold('rightBtn',v=>raceSteer=v?1:0);hold('gas',v=>raceThrottle=v);hold('brake',v=>raceBrake=v);hold('nitro',v=>raceBoost=v);
   addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')raceSteer=-1;if(e.key==='ArrowRight'||e.key==='d')raceSteer=1;if(e.key==='ArrowUp'||e.key==='w')raceThrottle=true;if(e.key==='ArrowDown'||e.key==='s')raceBrake=true;if(e.key===' '||e.key==='Shift')raceBoost=true});
   addEventListener('keyup',e=>{if(['ArrowLeft','a','ArrowRight','d'].includes(e.key))raceSteer=0;if(['ArrowUp','w'].includes(e.key))raceThrottle=false;if(['ArrowDown','s'].includes(e.key))raceBrake=false;if(e.key===' '||e.key==='Shift')raceBoost=false});
   raceFrame(0);
