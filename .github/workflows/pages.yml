@@ -34,10 +34,16 @@ jobs:
           wget -q https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz -O templates.tpz
           mkdir -p "$HOME/.local/share/godot/export_templates/4.8.stable"
           unzip -q templates.tpz -d "$HOME/.local/share/godot/export_templates/4.8.stable"
-          test -f "$HOME/.local/share/godot/export_templates/4.8.stable/templates/web_release.zip"
+          find "$HOME/.local/share/godot/export_templates/4.8.stable" -type f \\
+            \( -name 'web_nothreads_debug.zip' -o -name 'web_nothreads_release.zip' \) \\
+            -exec cp {} "$HOME/.local/share/godot/export_templates/4.8.stable/" \\
+          test -f "$HOME/.local/share/godot/export_templates/4.8.stable/web_nothreads_release.zip"
 
       - name: Import and export Godot browser game
         run: |
+          npm install --global @gltf-transform/cli
+          gltf-transform copy godot-src/godot/models/rally-car.glb /tmp/rally-car-unpacked.glb
+          gltf-transform dequantize /tmp/rally-car-unpacked.glb godot-src/godot/models/rally-car.glb
           /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --editor --path godot-src/godot --import
           mkdir -p site
           /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path godot-src/godot --export-release "Web" "$GITHUB_WORKSPACE/site/index.html"
