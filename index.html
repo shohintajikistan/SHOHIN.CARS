@@ -147,6 +147,7 @@ addEventListener('keyup',e=>{if(['ArrowLeft','a','ArrowRight','d'].includes(e.ke
 <script type="module">
 const garage=document.getElementById('garage'), error=document.getElementById('garageError');
 let THREE,renderer,scene,camera,carGroup,models=[],modelIndex=0,drag=false,lastX=0,lastY=0,rotY=-.55,rotX=.12,zoom=7.4,initializing=false;
+const carColors=[0xe84432,0xf2bd35,0x24b9a8,0xd6dbe0],carScales=[[1,1,1],[1.1,1.02,1.08],[.94,.78,1.18],[1.16,1.12,1.02]];
 let raceRenderer,raceScene,raceCamera,racePlayer,raceCars=[],raceRoadReady=false,raceActive=false,raceSpeed=0,raceDistance=0,raceNitro=100,raceSteer=0,raceBoost=false,raceLast=0,raceDriftClock=0,dustGeometry,dustPoints,dustPositions,dustParticles=[];
 async function init(){
  if(initializing||renderer)return;initializing=true;
@@ -161,8 +162,13 @@ async function init(){
   const fill=new THREE.DirectionalLight(0x78bfff,1.5);fill.position.set(-5,3,-4);scene.add(fill);
   const floor=new THREE.Mesh(new THREE.CircleGeometry(12,64),new THREE.MeshStandardMaterial({color:0x9a704c,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.03;floor.receiveShadow=true;scene.add(floor);
   const grid=new THREE.GridHelper(18,36,0xc49b70,0x886b50);grid.position.y=-.015;scene.add(grid);
-  models=[makeCar(0xe84432),makeCar(0xf2bd35),makeCar(0x24b9a8),makeCar(0xd6dbe0)];
-  models.forEach(m=>scene.add(m));showModel();
+  models=carColors.map(c=>makeCar(c));
+  models.forEach((m,i)=>{m.scale.set(...carScales[i]);scene.add(m)});
+  const bedMat=mat(0x252b2e,.72,.3),rackMat=mat(0x171d20,.45,.65);
+  box(models[1],1.45,.38,1.05,0,.72,-1.05,bedMat);box(models[1],1.55,.12,1.15,0,.94,-1.05,rackMat);
+  box(models[2],1.9,.09,.42,0,.34,1.94,rackMat);box(models[2],1.45,.07,.3,0,1.58,-.9,paintFor(carColors[2]));
+  box(models[3],1.7,.12,.18,0,1.67,-.92,rackMat);for(let j=-2;j<=2;j++)box(models[3],.13,.13,.13,j*.27,1.78,-.92,mat(0xffd18a,.2,.2));
+  showModel();
   initRace();
   document.getElementById('prevCar').disabled=false;document.getElementById('nextCar').disabled=false;
   addEventListener('resize',resize);
@@ -172,6 +178,7 @@ async function init(){
  }catch(e){error.style.display='grid';error.textContent='3D не загрузилось: '+(e?.message||'проверь интернет и обнови страницу');initializing=false;document.getElementById('prevCar').disabled=true;document.getElementById('nextCar').disabled=true}
 }
 function mat(color,rough=.55,metal=.18){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal})}
+function paintFor(color){return new THREE.MeshPhysicalMaterial({color,metalness:.72,roughness:.24,clearcoat:1,clearcoatRoughness:.12})}
 function box(parent,w,h,d,x,y,z,material,bevel=0){
  const geo=new THREE.BoxGeometry(w,h,d);
  const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
@@ -301,12 +308,12 @@ function initRace(){
  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.1,.12,.85,7),green);arm.position.set(.28,1.1,0);arm.rotation.z=-.7;cactusGeo.add(arm);
  const cactus= new THREE.InstancedMesh(new THREE.CylinderGeometry(.14,.18,1.8,7),green,170);
  for(let i=0;i<170;i++){const z=55+i*155,side=i%2?1:-1;dummy.position.set(roadX(z)+side*(15+(i%4)*2),.6,z);dummy.scale.set(1,1+(i%3)*.35,1);dummy.rotation.y=i;dummy.updateMatrix();cactus.setMatrixAt(i,dummy.matrix)}raceScene.add(cactus);
- racePlayer=makeCar(0xf4f4ed);racePlayer.scale.setScalar(1.22);racePlayer.position.set(roadX(16),roadY(16)+.04,16);raceScene.add(racePlayer);
+ racePlayer=makeCar(carColors[modelIndex]);racePlayer.scale.set(...carScales[modelIndex]);racePlayer.position.set(roadX(16),roadY(16)+.04,16);raceScene.add(racePlayer);
   dustPositions=new Float32Array(180*3);dustGeometry=new THREE.BufferGeometry();dustGeometry.setAttribute('position',new THREE.BufferAttribute(dustPositions,3));dustPoints=new THREE.Points(dustGeometry,new THREE.PointsMaterial({color:0xd9ad79,size:.42,transparent:true,opacity:.72,depthWrite:false,sizeAttenuation:true}));raceScene.add(dustPoints);dustParticles=Array.from({length:180},()=>({life:0,x:0,y:0,z:0,vx:0,vy:0,vz:0}));
  const cols=[0xff493d,0xffd43b,0x20d9c2,0xb66cff,0x3e8fe5];
  raceCars=cols.map((c,i)=>{const car=makeCar(c);car.userData={gap:45+i*32,lane:(i%2?1:-1)*(1.3+(i%3)*1.15),speed:52+(i%3)*5};raceScene.add(car);return car});
  raceRoadReady=true;
- document.getElementById('start').addEventListener('click',()=>{raceActive=true;raceDistance=0;raceSpeed=0;raceNitro=100;raceCars.forEach((c,i)=>c.userData.gap=45+i*32)});
+ document.getElementById('start').addEventListener('click',()=>{if(racePlayer)raceScene.remove(racePlayer);racePlayer=makeCar(carColors[modelIndex]);racePlayer.scale.set(...carScales[modelIndex]);raceScene.add(racePlayer);raceActive=true;raceDistance=0;raceSpeed=0;raceNitro=100;racePlayer.userData.x=0;racePlayer.userData.vx=0;raceCars.forEach((c,i)=>c.userData.gap=45+i*32)});
  document.getElementById('leftBtn').addEventListener('pointerdown',()=>raceSteer=-1);document.getElementById('leftBtn').addEventListener('pointerup',()=>raceSteer=0);document.getElementById('leftBtn').addEventListener('pointercancel',()=>raceSteer=0);
  document.getElementById('rightBtn').addEventListener('pointerdown',()=>raceSteer=1);document.getElementById('rightBtn').addEventListener('pointerup',()=>raceSteer=0);document.getElementById('rightBtn').addEventListener('pointercancel',()=>raceSteer=0);
  document.getElementById('nitro').addEventListener('pointerdown',()=>raceBoost=true);['pointerup','pointercancel','pointerleave'].forEach(ev=>document.getElementById('nitro').addEventListener(ev,()=>raceBoost=false));
