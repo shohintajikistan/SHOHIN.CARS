@@ -1,0 +1,191 @@
+extends Node3D
+
+var car: RallyCar
+var camera: Camera3D
+var speed_label: Label
+var help_label: Label
+var held := {"gas": false, "brake": false, "left": false, "right": false}
+
+func _ready() -> void:
+	_create_world()
+	_create_car()
+	_create_camera()
+	_create_ui()
+
+func _physics_process(_delta: float) -> void:
+	if car:
+		car.throttle = (1.0 if held.gas else 0.0) - (1.0 if held.brake else 0.0)
+		car.brake = 1.0 if held.brake and car.linear_velocity.length() > 1.0 else 0.0
+		car.steering = (1.0 if held.right else 0.0) - (1.0 if held.left else 0.0)
+		if speed_label:
+			speed_label.text = "%03d KM/H" % int(car.linear_velocity.length() * 3.6)
+
+func _process(delta: float) -> void:
+	if car and camera:
+		var target := car.global_position + Vector3(0, 4.4, 9.2)
+		camera.global_position = camera.global_position.lerp(target, 1.0 - exp(-4.0 * delta))
+		camera.look_at(car.global_position + Vector3(0, 0.8, -2.0), Vector3.UP)
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey:
+		if event.keycode == KEY_W or event.keycode == KEY_UP: held.gas = event.pressed
+		if event.keycode == KEY_S or event.keycode == KEY_DOWN: held.brake = event.pressed
+		if event.keycode == KEY_A or event.keycode == KEY_LEFT: held.left = event.pressed
+		if event.keycode == KEY_D or event.keycode == KEY_RIGHT: held.right = event.pressed
+
+func _create_world() -> void:
+	var env := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = Sky.new()
+	environment.sky.sky_material = ProceduralSkyMaterial.new()
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	environment.ambient_light_energy = 0.65
+	environment.fog_enabled = true
+	environment.fog_light_color = Color(0.82, 0.72, 0.57)
+	environment.fog_density = 0.0018
+	env.environment = environment
+	add_child(env)
+
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-42, -28, 0)
+	sun.light_energy = 1.35
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 100.0
+	add_child(sun)
+
+	var ground_body := StaticBody3D.new()
+	ground_body.name = "DesertCollision"
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(2000, 1, 2000)
+	collision.shape = shape
+	collision.position.y = -0.5
+	ground_body.add_child(collision)
+	add_child(ground_body)
+
+	var ground := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(2000, 2000)
+	plane.subdivide_width = 80
+	plane.subdivide_depth = 80
+	ground.mesh = plane
+	ground.position.y = -0.12
+	var sand := StandardMaterial3D.new()
+	sand.albedo_color = Color(0.62, 0.43, 0.25)
+	sand.roughness = 1.0
+	sand.uv1_scale = Vector3(90, 90, 1)
+	ground.material_override = sand
+	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ground)
+	_scatter_desert()
+
+func _scatter_desert() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 48208
+	var rock_mat := StandardMaterial3D.new()
+	rock_mat.albedo_color = Color(0.38, 0.31, 0.25)
+	rock_mat.roughness = 1.0
+	var cactus_mat := StandardMaterial3D.new()
+	cactus_mat.albedo_color = Color(0.16, 0.28, 0.12)
+	cactus_mat.roughness = 0.9
+	for i in range(180):
+		var x := rng.randf_range(-95, 95)
+		var z := rng.randf_range(-190, 190)
+		if absf(x) < 7.0 and absf(z) < 35.0:
+			continue
+		var rock := MeshInstance3D.new()
+		var mesh := SphereMesh.new()
+		mesh.radius = rng.randf_range(0.35, 1.6)
+		mesh.height = mesh.radius * rng.randf_range(0.7, 1.5)
+		rock.mesh = mesh
+		rock.material_override = rock_mat
+		rock.position = Vector3(x, mesh.height * 0.35, z)
+		rock.scale = Vector3(rng.randf_range(0.8, 2.0), 0.7, rng.randf_range(0.8, 1.7))
+		add_child(rock)
+	for i in range(55):
+		var cactus := MeshInstance3D.new()
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.16
+		mesh.bottom_radius = 0.22
+		mesh.height = rng.randf_range(1.2, 3.0)
+		cactus.mesh = mesh
+		cactus.material_override = cactus_mat
+		cactus.position = Vector3(rng.randf_range(-85, 85), mesh.height * 0.5, rng.randf_range(-170, 170))
+		if absf(cactus.position.x) > 7.0 or absf(cactus.position.z) > 35.0:
+			add_child(cactus)
+
+func _create_car() -> void:
+	car = RallyCar.new()
+	car.name = "PlayerRallyCar"
+	car.position = Vector3(0, 1.1, 0)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(1.9, 1.25, 3.8)
+	collision.shape = shape
+	car.add_child(collision)
+	add_child(car)
+
+func _create_camera() -> void:
+	camera = Camera3D.new()
+	camera.fov = 72.0
+	camera.current = true
+	add_child(camera)
+	camera.global_position = Vector3(0, 5.5, 10.5)
+	camera.look_at(Vector3(0, 1, -2), Vector3.UP)
+
+func _create_ui() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(root)
+
+	speed_label = Label.new()
+	speed_label.text = "000 KM/H"
+	speed_label.position = Vector2(22, 20)
+	speed_label.add_theme_font_size_override("font_size", 25)
+	speed_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.62))
+	root.add_child(speed_label)
+
+	help_label = Label.new()
+	help_label.text = "GODOT 4.8  •  DESERT TEST"
+	help_label.position = Vector2(22, 54)
+	help_label.add_theme_font_size_override("font_size", 12)
+	help_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.75))
+	root.add_child(help_label)
+
+	_add_touch_button(root, "◀", "left", Vector2(24, -112), Vector2(76, 76), HORIZONTAL_ALIGNMENT_CENTER)
+	_add_touch_button(root, "▶", "right", Vector2(110, -112), Vector2(76, 76), HORIZONTAL_ALIGNMENT_CENTER)
+	_add_touch_button(root, "BRAKE", "brake", Vector2(-196, -112), Vector2(82, 76), HORIZONTAL_ALIGNMENT_CENTER)
+	_add_touch_button(root, "GAS", "gas", Vector2(-104, -112), Vector2(82, 76), HORIZONTAL_ALIGNMENT_CENTER)
+
+func _add_touch_button(parent: Control, caption: String, action: String, offset: Vector2, size: Vector2, alignment: HorizontalAlignment) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.size = size
+	button.anchor_left = 0.0 if action in ["left", "right"] else 1.0
+	button.anchor_right = button.anchor_left
+	button.anchor_top = 1.0
+	button.anchor_bottom = 1.0
+	button.offset_left = offset.x
+	button.offset_right = offset.x + size.x
+	button.offset_top = offset.y
+	button.offset_bottom = offset.y + size.y
+	button.focus_mode = Control.FOCUS_NONE
+	button.modulate = Color(1, 1, 1, 0.62)
+	button.add_theme_font_size_override("font_size", 18)
+	button.add_theme_color_override("font_color", Color.WHITE)
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.035, 0.055, 0.07, 0.88)
+	normal.border_color = Color(0.82, 0.59, 0.3, 0.9)
+	normal.set_border_width_all(2)
+	normal.set_corner_radius_all(16)
+	button.add_theme_stylebox_override("normal", normal)
+	var pressed := normal.duplicate()
+	pressed.bg_color = Color(0.68, 0.32, 0.12, 0.95)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.button_down.connect(func(): held[action] = true; button.position.y += 4; button.modulate.a = 1.0)
+	button.button_up.connect(func(): held[action] = false; button.position.y -= 4; button.modulate.a = 0.62)
+	parent.add_child(button)
