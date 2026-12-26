@@ -216,7 +216,7 @@ func _update_tire_tracks() -> void:
 			add_child(mark)
 			track_segments.append(mark)
 			if track_segments.size() > 420:
-				var oldest := track_segments.pop_front()
+				var oldest: MeshInstance3D = track_segments.pop_front()
 				oldest.queue_free()
 			track_last_positions[i] = next
 		elif distance >= 3.0:
