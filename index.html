@@ -4,12 +4,12 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#101820"><title>SHOHIN CARS — Texas Run</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#fff;font-family:system-ui,Arial}#game{display:block;width:100%;height:100%;touch-action:none}
-#top{position:absolute;top:env(safe-area-inset-top,8px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;text-shadow:0 2px 5px #000}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#fff;font-family:system-ui,Arial}#game{display:none}#race3d{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;touch-action:none}
+#top{z-index:3;position:absolute;top:env(safe-area-inset-top,8px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;text-shadow:0 2px 5px #000}
 .brand{font-weight:900;letter-spacing:2px;font-size:13px}.brand small{display:block;color:#f5bd62;font-size:10px;letter-spacing:3px}.stats{display:flex;gap:8px}.stat{background:#101820c9;border:1px solid #ffffff28;border-radius:10px;padding:7px 10px;min-width:68px;text-align:center;backdrop-filter:blur(6px)}.stat b{display:block;font-size:17px;font-variant-numeric:tabular-nums}.stat span{font-size:9px;color:#c7d0d6;letter-spacing:1px}
 #message{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#07111a88,#07111acc);padding:22px}
 .panel{width:min(440px,100%);background:#121e29ed;border:1px solid #ffffff24;border-radius:20px;padding:24px;box-shadow:0 20px 70px #0009;text-align:center}.panel h1{font-size:28px;line-height:1;margin:0 0 8px;letter-spacing:2px}.panel p{color:#c5cdd2;font-size:13px;line-height:1.55}.panel button{border:0;border-radius:12px;background:#f2a93b;color:#17130c;font-size:16px;font-weight:900;padding:15px 28px;width:100%;margin-top:10px}
-#controls{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:0;right:0;display:flex;justify-content:space-between;padding:0 18px;pointer-events:none}
+#controls{z-index:4;position:absolute;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:0;right:0;display:flex;justify-content:space-between;padding:0 18px;pointer-events:none}
 .pad{display:flex;gap:12px}.ctrl{pointer-events:auto;width:68px;height:68px;border-radius:18px;border:1px solid #ffffff55;background:#101820b8;color:white;font-size:28px;font-weight:800;backdrop-filter:blur(8px);touch-action:none;user-select:none}
 #nitro{width:78px;font-size:12px;color:#ffd27c}#garageBtn{position:absolute;top:72px;left:12px;z-index:8;border:1px solid #ffffff55;background:#172a35dd;color:#fff;border-radius:11px;padding:9px 12px;font-weight:800;letter-spacing:1px;font-size:11px}
 #garage{display:none;position:fixed;inset:0;z-index:20;background:radial-gradient(ellipse at 50% 35%,#28495a,#101820 70%);touch-action:none}
@@ -20,11 +20,11 @@
 #garageFoot{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 #garageFoot span{font-size:11px;color:#d9e9ed;text-shadow:0 2px 5px #000}
 #garageError{display:none;position:absolute;inset:0;place-items:center;text-align:center;padding:30px;background:#101820ee}
-#hint{position:absolute;bottom:98px;left:0;right:0;text-align:center;font-size:10px;color:#ffffffb8;text-shadow:0 1px 4px #000;pointer-events:none}
+#hint{z-index:4;position:absolute;bottom:98px;left:0;right:0;text-align:center;font-size:10px;color:#ffffffb8;text-shadow:0 1px 4px #000;pointer-events:none}
 @media(min-width:800px){.ctrl{width:76px;height:76px}#controls{padding:0 6vw}}
 </style></head>
 <body>
-<canvas id="game"></canvas>
+<canvas id="game"></canvas><canvas id="race3d"></canvas>
 <div id="top"><div class="brand">SHOHIN CARS<small>TEXAS RUN · 27 KM</small></div><div class="stats"><div class="stat"><b id="speed">0</b><span>KM/H</span></div><div class="stat"><b id="place">1/6</b><span>POSITION</span></div><div class="stat"><b id="left">27.0</b><span>KM LEFT</span></div></div></div>
 <button id="garageBtn">🚙 3D CAR GARAGE</button>
 <div id="garage"><div id="garageHead"><strong>SHOHIN · 3D RALLY GARAGE</strong><button class="gbtn" id="closeGarage">✕ CLOSE</button></div><div id="garageFoot"><button class="gbtn" id="prevCar">◀ MODEL</button><span>DRAG TO ROTATE · PINCH/SCROLL TO ZOOM</span><button class="gbtn" id="nextCar">MODEL ▶</button></div><div id="garageError">Не удалось загрузить 3D-модуль. Проверь подключение к интернету.</div></div>
@@ -147,7 +147,7 @@ addEventListener('keyup',e=>{if(['ArrowLeft','a','ArrowRight','d'].includes(e.ke
 </script>
 <script type="module">
 const garage=document.getElementById('garage'), error=document.getElementById('garageError');
-let THREE,renderer,scene,camera,carGroup,models=[],modelIndex=0,drag=false,lastX=0,lastY=0,rotY=-.55,rotX=.12,zoom=7.4;
+let THREE,renderer,scene,camera,carGroup,models=[],modelIndex=0,drag=false,lastX=0,lastY=0,rotY=-.55,rotX=.12,zoom=7.4;\nlet raceRenderer,raceScene,raceCamera,racePlayer,raceCars=[],raceRoadReady=false,raceActive=false,raceSpeed=0,raceDistance=0,raceNitro=100,raceSteer=0,raceBoost=false,raceLast=0;
 async function init(){
  try{
   THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
@@ -203,7 +203,67 @@ function makeCar(color){
  for(let i=-1;i<=1;i++){const led=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),lamp);led.position.set(i*.48,1.67,.48);g.add(led)}
  g.position.y=0;return g;
 }
-function showModel(){models.forEach((m,i)=>m.visible=i===modelIndex);carGroup=models[modelIndex]}
+function showModel(){models.forEach((m,i)=>m.visible=i===modelIndex);carGroup=models[modelIndex]}\n
+function roadX(z){return Math.sin(z*.0042)*5+Math.sin(z*.00125)*10+Math.sin(z*.00031)*18}
+function roadY(z){return Math.sin(z*.006)*.32+Math.sin(z*.0017)*.8}
+function initRace(){
+ const canvas=document.getElementById('race3d');
+ raceScene=new THREE.Scene();raceScene.background=new THREE.Color(0x72b8df);raceScene.fog=new THREE.Fog(0xd9ad79,90,420);
+ raceCamera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,650);
+ raceRenderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+ raceRenderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));raceRenderer.setSize(innerWidth,innerHeight);raceRenderer.shadowMap.enabled=true;raceRenderer.shadowMap.type=THREE.PCFSoftShadowMap;raceRenderer.outputColorSpace=THREE.SRGBColorSpace;
+ raceScene.add(new THREE.HemisphereLight(0xc8e8ff,0x88603c,2.15));
+ const sun=new THREE.DirectionalLight(0xffe2bd,2.7);sun.position.set(-35,65,-20);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);raceScene.add(sun);
+ const fill=new THREE.DirectionalLight(0x9ccfff,.8);fill.position.set(40,22,80);raceScene.add(fill);
+ const sand=new THREE.Mesh(new THREE.PlaneGeometry(1800,30000),new THREE.MeshStandardMaterial({color:0xc9955d,roughness:1}));sand.rotation.x=-Math.PI/2;sand.position.set(0,-.65,13500);sand.receiveShadow=true;raceScene.add(sand);
+ // Build the complete winding rally road from procedural elevation and curves.
+ const verts=[],uv=[],idx=[],edgeL=[],edgeR=[],rut=[];
+ const segments=900,step=30,width=13;
+ for(let i=0;i<=segments;i++){const z=i*step,x=roadX(z),y=roadY(z);verts.push(x-width/2,y,z,x+width/2,y,z);uv.push(0,z/8,1,z/8);if(i<segments){const k=i*2;idx.push(k,k+2,k+1,k+1,k+2,k+3)}}
+ const roadGeo=new THREE.BufferGeometry();roadGeo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));roadGeo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));roadGeo.setIndex(idx);roadGeo.computeVertexNormals();
+ const roadMat=new THREE.MeshStandardMaterial({color:0xb67a43,roughness:1,side:THREE.DoubleSide});const road=new THREE.Mesh(roadGeo,roadMat);road.receiveShadow=true;raceScene.add(road);
+ // Pale sandy shoulders and dark compacted wheel ruts follow the road bends.
+ for(const side of [-1,1]){const v=[];for(let i=0;i<=segments;i++){const z=i*step,x=roadX(z)+side*8.1,y=roadY(z)-.03;v.push(x-.7,y,z,x+.7,y,z)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xdcb477,roughness:1,side:THREE.DoubleSide}));raceScene.add(m)}
+ for(const lane of [-.31,.31]){const v=[];for(let i=0;i<=segments;i++){const z=i*step,x=roadX(z)+lane*width,y=roadY(z)+.012;v.push(x-.19,y,z,x+.19,y,z)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x88532f,side:THREE.DoubleSide}));raceScene.add(m)}
+ // Instanced rocks and cacti keep the long desert light on mobile GPUs.
+ const rockGeo=new THREE.DodecahedronGeometry(1,0),rockMat=new THREE.MeshStandardMaterial({color:0x966447,roughness:1});
+ const rocks=new THREE.InstancedMesh(rockGeo,rockMat,520),dummy=new THREE.Object3D();
+ for(let i=0;i<520;i++){const z=35+i*51+(i%7)*8,side=i%2?1:-1;dummy.position.set(roadX(z)+side*(11+(i%5)*2),-.1+(i%4)*.07,z);dummy.scale.set(.5+(i%4)*.32,.3+(i%3)*.24,.45+(i%5)*.2);dummy.rotation.set(i*.7,i*1.3,i*.2);dummy.updateMatrix();rocks.setMatrixAt(i,dummy.matrix)}raceScene.add(rocks);
+ const cactusGeo=new THREE.Group();const green=new THREE.MeshStandardMaterial({color:0x527747,roughness:1});
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,2.1,7),green);trunk.position.y=1.05;cactusGeo.add(trunk);
+ const arm=new THREE.Mesh(new THREE.CylinderGeometry(.1,.12,.85,7),green);arm.position.set(.28,1.1,0);arm.rotation.z=-.7;cactusGeo.add(arm);
+ const cactus= new THREE.InstancedMesh(new THREE.CylinderGeometry(.14,.18,1.8,7),green,170);
+ for(let i=0;i<170;i++){const z=55+i*155,side=i%2?1:-1;dummy.position.set(roadX(z)+side*(15+(i%4)*2),.6,z);dummy.scale.set(1,1+(i%3)*.35,1);dummy.rotation.y=i;dummy.updateMatrix();cactus.setMatrixAt(i,dummy.matrix)}raceScene.add(cactus);
+ racePlayer=makeCar(0xf4f4ed);raceScene.add(racePlayer);
+ const cols=[0xff493d,0xffd43b,0x20d9c2,0xb66cff,0x3e8fe5];
+ raceCars=cols.map((c,i)=>{const car=makeCar(c);car.userData={gap:45+i*32,lane:(i%2?1:-1)*(1.3+(i%3)*1.15),speed:52+(i%3)*5};raceScene.add(car);return car});
+ raceRoadReady=true;
+ document.getElementById('start').addEventListener('click',()=>{raceActive=true;raceDistance=0;raceSpeed=0;raceNitro=100;raceCars.forEach((c,i)=>c.userData.gap=45+i*32)});
+ document.getElementById('leftBtn').addEventListener('pointerdown',()=>raceSteer=-1);document.getElementById('leftBtn').addEventListener('pointerup',()=>raceSteer=0);document.getElementById('leftBtn').addEventListener('pointercancel',()=>raceSteer=0);
+ document.getElementById('rightBtn').addEventListener('pointerdown',()=>raceSteer=1);document.getElementById('rightBtn').addEventListener('pointerup',()=>raceSteer=0);document.getElementById('rightBtn').addEventListener('pointercancel',()=>raceSteer=0);
+ document.getElementById('nitro').addEventListener('pointerdown',()=>raceBoost=true);['pointerup','pointercancel','pointerleave'].forEach(ev=>document.getElementById('nitro').addEventListener(ev,()=>raceBoost=false));
+ addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')raceSteer=-1;if(e.key==='ArrowRight'||e.key==='d')raceSteer=1;if(e.key===' '||e.key==='Shift')raceBoost=true});
+ addEventListener('keyup',e=>{if(['ArrowLeft','a','ArrowRight','d'].includes(e.key))raceSteer=0;if(e.key===' '||e.key==='Shift')raceBoost=false});
+ raceFrame(0);
+}
+function raceFrame(t){
+ requestAnimationFrame(raceFrame);if(!raceRoadReady)return;const dt=Math.min(.04,(t-raceLast)/1000||0);raceLast=t;
+ if(raceActive){
+  const target=raceBoost&&raceNitro>0?74:63;raceSpeed+=(target-raceSpeed)*Math.min(1,dt*.8);if(raceBoost&&raceNitro>0)raceNitro=Math.max(0,raceNitro-dt*22);else raceNitro=Math.min(100,raceNitro+dt*5);
+  racePlayer.userData.vx=(racePlayer.userData.vx||0)+raceSteer*dt*13;racePlayer.userData.vx*=Math.exp(-2.2*dt);racePlayer.userData.x=(racePlayer.userData.x||0)+racePlayer.userData.vx*dt;
+  racePlayer.userData.x=THREE.MathUtils.clamp(racePlayer.userData.x,-5.1,5.1);if(Math.abs(racePlayer.userData.x)>4.2)raceSpeed=Math.max(25,raceSpeed-dt*15);
+  raceDistance+=raceSpeed*dt;
+  racePlayer.position.set(roadX(raceDistance+5)+racePlayer.userData.x,roadY(raceDistance+5)+.04,raceDistance+5);racePlayer.rotation.y=-(Math.atan2(roadX(raceDistance+13)-roadX(raceDistance+3),10))+racePlayer.userData.vx*.018;
+  racePlayer.rotation.z=-racePlayer.userData.vx*.012;
+  raceCars.forEach((car,i)=>{const ud=car.userData;ud.gap-=((raceSpeed-ud.speed)*dt);const z=raceDistance+ud.gap;car.position.set(roadX(z)+ud.lane,roadY(z)+.04,z);car.rotation.y=-Math.atan2(roadX(z+5)-roadX(z-5),10);if(ud.gap< -16){ud.gap=170+Math.random()*110;ud.lane=(Math.random()-.5)*7}});
+  document.getElementById('speed').textContent=Math.round(raceSpeed*3.6);document.getElementById('left').textContent=Math.max(0,(27000-raceDistance)/1000).toFixed(1);document.getElementById('place').textContent=(1+raceCars.filter(c=>c.userData.gap<0).length)+'/6';
+  if(raceDistance>=27000){raceActive=false;document.querySelector('#message h1').textContent='ФИНИШ!';document.querySelector('#message p').textContent='Финиш ралли!';document.getElementById('message').style.display='grid'}
+ }
+ const z=raceDistance+5,x=roadX(z)+ (racePlayer?.userData.x||0);
+ raceCamera.position.set(x-roadX(z)+roadX(z-10),5.3+roadY(z),z-10);raceCamera.lookAt(roadX(z+28),1.1+roadY(z+28),z+28);
+ raceRenderer.render(raceScene,raceCamera);
+}
+
 document.getElementById('garageBtn').onclick=()=>{garage.style.display='block';if(!renderer)init()};
 document.getElementById('closeGarage').onclick=()=>garage.style.display='none';
 document.getElementById('prevCar').onclick=()=>{modelIndex=(modelIndex+models.length-1)%models.length;showModel()};
