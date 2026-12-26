@@ -19,7 +19,7 @@
 <div id="top"><div class="brand">SHOHIN CARS<small>TEXAS RUN · 27 KM</small></div><div class="stats"><div class="stat"><b id="speed">0</b><span>KM/H</span></div><div class="stat"><b id="place">1/6</b><span>POSITION</span></div><div class="stat"><b id="left">27.0</b><span>KM LEFT</span></div></div></div>
 <div id="hint">◀ / ▶ РУЛЬ · УСКОРЕНИЕ АВТОМАТИЧЕСКОЕ · NITRO</div>
 <div id="controls"><div class="pad"><button class="ctrl" id="leftBtn">◀</button><button class="ctrl" id="rightBtn">▶</button></div><button class="ctrl" id="nitro">NITRO</button></div>
-<div id="message"><div class="panel"><h1>SHOHIN CARS</h1><div style="color:#f2b24d;font-weight:800;letter-spacing:3px">TEXAS DESERT RACE</div><p>27 километров открытой пустынной трассы. Ты против пяти AI-соперников. Обгоняй, держи дорогу и первым пересечь финиш.</p><p style="font-size:11px">Прототип управления для телефона и компьютера.</p><button id="start">НАЧАТЬ ГОНКУ</button></div></div>
+<div id="message"><div class="panel"><h1>SHOHIN CARS</h1><div style="color:#f2b24d;font-weight:800;letter-spacing:3px">TEXAS SAND RALLY</div><p>27 километров песчаной раллийной трассы. Ты против пяти AI-соперников. Обгоняй, держи дорогу и первым пересечь финиш.</p><p style="font-size:11px">Прототип управления для телефона и компьютера.</p><button id="start">НАЧАТЬ ГОНКУ</button></div></div>
 <script>
 (()=>{
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
@@ -35,14 +35,36 @@ function project(z,offset=0){const p=1/(1+z/700);const y=H*.38+(H*.67)*p;const c
 function polygon(points,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);ctx.closePath();ctx.fill()}
 function drawCar(x,y,w,h,color,player=false){
 ctx.save();ctx.translate(x,y);
-ctx.fillStyle='#0007';ctx.beginPath();ctx.ellipse(0,h*.08,w*.65,h*.17,0,0,Math.PI*2);ctx.fill();
-ctx.fillStyle='#17191b';ctx.fillRect(-w*.48,-h*.1,w*.17,h*.55);ctx.fillRect(w*.31,-h*.1,w*.17,h*.55);
-polygon([[-w*.5,0],[-w*.42,-h*.58],[-w*.28,-h*.82],[w*.28,-h*.82],[w*.42,-h*.58],[w*.5,0],[w*.38,h*.1],[-w*.38,h*.1]],color);
-polygon([[-w*.29,-h*.59],[-w*.2,-h*.77],[w*.2,-h*.77],[w*.29,-h*.59]],'#172a37');
-polygon([[-w*.37,-h*.5],[-w*.28,-h*.59],[w*.28,-h*.59],[w*.37,-h*.5]],'#b9d9e5');
-ctx.fillStyle='#ffe7ad';ctx.fillRect(-w*.37,-h*.18,w*.16,h*.08);ctx.fillRect(w*.21,-h*.18,w*.16,h*.08);
-ctx.fillStyle='#ff332b';ctx.fillRect(-w*.38,-h*.02,w*.13,h*.07);ctx.fillRect(w*.25,-h*.02,w*.13,h*.07);
-if(player){ctx.strokeStyle='#ffffff55';ctx.lineWidth=2;ctx.strokeRect(-w*.5,-h*.82,w,h*.92)}
+const g=ctx.createLinearGradient(-w*.5,-h, w*.5,0);g.addColorStop(0,'#ffffff');g.addColorStop(.22,color);g.addColorStop(.72,color);g.addColorStop(1,'#24282a');
+// Ground shadow and four chunky rally tyres.
+ctx.fillStyle='#24170f88';ctx.beginPath();ctx.ellipse(0,h*.02,w*.72,h*.22,0,0,Math.PI*2);ctx.fill();
+for(const side of [-1,1]){
+ for(const axle of [-.58,-.05]){
+  ctx.fillStyle='#17191a';ctx.beginPath();ctx.ellipse(side*w*.39,axle*h,w*.15,h*.23,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#737a7c';ctx.lineWidth=Math.max(1,w*.025);ctx.beginPath();ctx.ellipse(side*w*.39,axle*h,w*.075,h*.13,0,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle='#25292b';ctx.beginPath();ctx.ellipse(side*w*.39,axle*h,w*.035,h*.075,0,0,Math.PI*2);ctx.fill();
+ }
+}
+// Lower chassis, sculpted fenders and front/rear bumper.
+polygon([[-w*.48,-h*.18],[-w*.56,-h*.43],[-w*.43,-h*.73],[-w*.29,-h*.89],[w*.29,-h*.89],[w*.43,-h*.73],[w*.56,-h*.43],[w*.48,-h*.18],[w*.38,h*.04],[-w*.38,h*.04]],'#202629');
+polygon([[-w*.49,-h*.22],[-w*.43,-h*.63],[-w*.28,-h*.91],[w*.28,-h*.91],[w*.43,-h*.63],[w*.49,-h*.22],[w*.4,-h*.1],[-w*.4,-h*.1]],g);
+// Hood / roof / glass create a visible raised 3D cabin.
+polygon([[-w*.38,-h*.56],[-w*.29,-h*.86],[-w*.19,-h*1.02],[w*.19,-h*1.02],[w*.29,-h*.86],[w*.38,-h*.56],[w*.3,-h*.48],[-w*.3,-h*.48]],'#202d34');
+polygon([[-w*.29,-h*.84],[-w*.18,-h*.99],[w*.18,-h*.99],[w*.29,-h*.84],[w*.32,-h*.68],[-w*.32,-h*.68]],'#a9d9e8');
+polygon([[-w*.25,-h*.82],[-w*.17,-h*.95],[0,-h*.95],[0,-h*.7],[-w*.28,-h*.7]],'#e4f6fa88');
+polygon([[0,-h*.95],[w*.17,-h*.95],[w*.25,-h*.82],[w*.28,-h*.7],[0,-h*.7]],'#253d4a');
+// Side windows, fender highlights and body facets.
+polygon([[-w*.42,-h*.59],[-w*.31,-h*.66],[-w*.29,-h*.49],[-w*.4,-h*.42]],'#19313d');
+polygon([[w*.42,-h*.59],[w*.31,-h*.66],[w*.29,-h*.49],[w*.4,-h*.42]],'#19313d');
+polygon([[-w*.47,-h*.24],[-w*.39,-h*.35],[-w*.34,-h*.18],[-w*.4,-h*.1]],'#ffffff35');
+polygon([[w*.47,-h*.24],[w*.39,-h*.35],[w*.34,-h*.18],[w*.4,-h*.1]],'#00000055');
+// Rear spoiler and rally details.
+polygon([[-w*.42,-h*.9],[-w*.38,-h*1.06],[w*.38,-h*1.06],[w*.42,-h*.9]],'#24292c');
+ctx.fillStyle='#f5e8c4';ctx.fillRect(-w*.38,-h*.25,w*.13,h*.07);ctx.fillRect(w*.25,-h*.25,w*.13,h*.07);
+ctx.fillStyle='#ff3c29';ctx.fillRect(-w*.38,-h*.12,w*.14,h*.09);ctx.fillRect(w*.24,-h*.12,w*.14,h*.09);
+ctx.fillStyle='#d5d7d5';ctx.fillRect(-w*.12,-h*.17,w*.24,h*.07);
+ctx.fillStyle='#111';ctx.font='bold '+Math.max(5,w*.09)+'px Arial';ctx.textAlign='center';ctx.fillText(player?'SHOHIN':'RALLY',0,-h*.32);
+if(player){ctx.strokeStyle='#ffffffaa';ctx.lineWidth=Math.max(1,w*.018);ctx.strokeRect(-w*.51,-h*.99,w*1.02,h*.98)}
 ctx.restore();
 }
 function draw(){
@@ -60,10 +82,12 @@ for(let i=seg;i>=0;i--){const z=i*step+((distance%step));const a=project(z),b=pr
 const stripe=(Math.floor((distance+z)/step)%2)===0;
 polygon([[0,a.y],[W,a.y],[W,b.y],[0,b.y]],stripe?'#c99a64':'#c4935e');
 const edge=a.half,be=b.half;
-polygon([[a.center-edge,a.y],[a.center+edge,a.y],[b.center+be,b.y],[b.center-be,b.y]],stripe?'#555b5b':'#484e50');
-polygon([[a.center-edge*.94,a.y],[a.center-edge*.88,a.y],[b.center-be*.88,b.y],[b.center-be*.94,b.y]],'#d6d0b8');
-polygon([[a.center+edge*.88,a.y],[a.center+edge*.94,a.y],[b.center+be*.94,b.y],[b.center+be*.88,b.y]],'#d6d0b8');
-if(i%2===0){for(let lane=-1;lane<=1;lane++){const x1=a.center+lane*edge*.31,x2=b.center+lane*be*.31;polygon([[x1-1.5,a.y],[x1+1.5,a.y],[x2+1.5,b.y],[x2-1.5,b.y]],'#eee8d5')}}
+polygon([[a.center-edge,a.y],[a.center+edge,a.y],[b.center+be,b.y],[b.center-be,b.y]],stripe?'#b77a43':'#a96b39');
+polygon([[a.center-edge*.94,a.y],[a.center-edge*.88,a.y],[b.center-be*.88,b.y],[b.center-be*.94,b.y]],'#d4a06a');
+polygon([[a.center+edge*.88,a.y],[a.center+edge*.94,a.y],[b.center+be*.94,b.y],[b.center+be*.88,b.y]],'#d4a06a');
+// Two darker compressed tyre ruts and a soft raised sandy centre ridge.
+for(const lane of [-.34,.34]){const x1=a.center+lane*edge,x2=b.center+lane*be;polygon([[x1-edge*.035,a.y],[x1+edge*.035,a.y],[x2+be*.035,b.y],[x2-be*.035,b.y]],'#87532f66');}
+const cx1=a.center, cx2=b.center;polygon([[cx1-edge*.025,a.y],[cx1+edge*.025,a.y],[cx2+be*.025,b.y],[cx2-be*.025,b.y]],'#e5b87855');
 }
 // roadside shrubs, cacti, rocks and fence posts
 for(let n=0;n<34;n++){const z=((n*430-distance%14620)+14620)%14620;const side=n%2?1:-1;const p=project(z,side*1.42);if(p.y<H*.43||p.y>H+20)continue;const s=clamp(p.p*1.4,.08,1.4);const x=p.center+side*p.half*1.2;
@@ -76,7 +100,10 @@ const sign=project(1150,1.45);if(sign.y>H*.4&&sign.y<H){ctx.fillStyle='#eee4c8';
 // opponents
 const cars=[...rivals].sort((a,b)=>b.z-a.z);
 for(const car of cars){const p=project(car.z,car.x);if(p.y>H*.35&&p.y<H+80){const cw=clamp(p.p*W*.12,5,65);drawCar(p.center+car.x*p.half,p.y,cw,cw*1.45,car.color)}}
-const pp=project(0,playerX);ctx.save();ctx.translate(shake,0);drawCar(pp.center+playerX*pp.half,H*.84,Math.min(W*.16,94),Math.min(W*.16,94)*1.45,'#f4f5f2',true);ctx.restore();
+const pp=project(0,playerX);ctx.save();ctx.translate(shake,0);
+// Sand spray trails behind the rally car while drifting.
+if(Math.abs(lateralVelocity)>.12||Math.abs(playerX)>.35){for(let k=0;k<9;k++){const dx=(Math.random()-.5)*W*.12,dy=k*5+Math.random()*7;ctx.fillStyle='rgba(224,174,112,'+(0.16-k*.012)+')';ctx.beginPath();ctx.arc(pp.center+playerX*pp.half+dx,H*.83+dy,2+k*.9,0,Math.PI*2);ctx.fill()}}
+drawCar(pp.center+playerX*pp.half,H*.84,Math.min(W*.16,94),Math.min(W*.16,94)*1.45,'#f4f5f2',true);ctx.restore();
 if(boost){ctx.fillStyle='#fcae39aa';polygon([[W*.43,H*.9],[W*.47,H],[W*.53,H],[W*.57,H*.9]],'#fcae3960')}
 }
 function update(dt){
