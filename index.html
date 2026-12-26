@@ -147,8 +147,9 @@ addEventListener('keyup',e=>{if(['ArrowLeft','a','ArrowRight','d'].includes(e.ke
 </script>
 <script type="module">
 const garage=document.getElementById('garage'), error=document.getElementById('garageError');
-let THREE,renderer,scene,camera,carGroup,models=[],modelIndex=0,drag=false,lastX=0,lastY=0,rotY=-.55,rotX=.12,zoom=7.4;\nlet raceRenderer,raceScene,raceCamera,racePlayer,raceCars=[],raceRoadReady=false,raceActive=false,raceSpeed=0,raceDistance=0,raceNitro=100,raceSteer=0,raceBoost=false,raceLast=0;
+let THREE,renderer,scene,camera,carGroup,models=[],modelIndex=0,drag=false,lastX=0,lastY=0,rotY=-.55,rotX=.12,zoom=7.4,initializing=false;\nlet raceRenderer,raceScene,raceCamera,racePlayer,raceCars=[],raceRoadReady=false,raceActive=false,raceSpeed=0,raceDistance=0,raceNitro=100,raceSteer=0,raceBoost=false,raceLast=0;
 async function init(){
+ if(initializing||renderer)return;initializing=true;
  try{
   THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
   scene=new THREE.Scene();scene.background=new THREE.Color(0x203c4a);scene.fog=new THREE.Fog(0x203c4a,12,28);
@@ -165,7 +166,7 @@ async function init(){
   function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
   function animate(){requestAnimationFrame(animate);if(!drag)rotY+=.0018;if(carGroup){carGroup.rotation.y=rotY;carGroup.rotation.x=rotX}camera.position.set(Math.sin(rotY)*zoom,2.1+rotX*3,Math.cos(rotY)*zoom);camera.lookAt(0,.65,0);renderer.render(scene,camera)}
   animate();
- }catch(e){error.style.display='grid'}
+ }catch(e){error.style.display='grid';initializing=false}
 }
 function mat(color,rough=.55,metal=.18){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal})}
 function box(parent,w,h,d,x,y,z,material){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
@@ -223,8 +224,9 @@ function initRace(){
  const roadGeo=new THREE.BufferGeometry();roadGeo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));roadGeo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));roadGeo.setIndex(idx);roadGeo.computeVertexNormals();
  const roadMat=new THREE.MeshStandardMaterial({color:0xb67a43,roughness:1,side:THREE.DoubleSide});const road=new THREE.Mesh(roadGeo,roadMat);road.receiveShadow=true;raceScene.add(road);
  // Pale sandy shoulders and dark compacted wheel ruts follow the road bends.
- for(const side of [-1,1]){const v=[];for(let i=0;i<=segments;i++){const z=i*step,x=roadX(z)+side*8.1,y=roadY(z)-.03;v.push(x-.7,y,z,x+.7,y,z)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xdcb477,roughness:1,side:THREE.DoubleSide}));raceScene.add(m)}
- for(const lane of [-.31,.31]){const v=[];for(let i=0;i<=segments;i++){const z=i*step,x=roadX(z)+lane*width,y=roadY(z)+.012;v.push(x-.19,y,z,x+.19,y,z)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x88532f,side:THREE.DoubleSide}));raceScene.add(m)}
+ function ribbon(offset,bandWidth,yOff,color,materialType='standard'){const v=[],ids=[];for(let i=0;i<=segments;i++){const z=i*step,x=roadX(z)+offset,y=roadY(z)+yOff;v.push(x-bandWidth/2,y,z,x+bandWidth/2,y,z);if(i<segments){const k=i*2;ids.push(k,k+2,k+1,k+1,k+2,k+3)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(ids);g.computeVertexNormals();const material=materialType==='basic'?new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}):new THREE.MeshStandardMaterial({color,roughness:1,side:THREE.DoubleSide});raceScene.add(new THREE.Mesh(g,material))}
+ for(const side of [-1,1])ribbon(side*8.1,1.4,-.03,0xdcb477);
+ for(const lane of [-.31,.31])ribbon(lane*width,.38,.012,0x88532f,'basic');
  // Instanced rocks and cacti keep the long desert light on mobile GPUs.
  const rockGeo=new THREE.DodecahedronGeometry(1,0),rockMat=new THREE.MeshStandardMaterial({color:0x966447,roughness:1});
  const rocks=new THREE.InstancedMesh(rockGeo,rockMat,520),dummy=new THREE.Object3D();
@@ -271,7 +273,7 @@ document.getElementById('nextCar').onclick=()=>{modelIndex=(modelIndex+1)%models
 garage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;drag=true;lastX=e.clientX;lastY=e.clientY;garage.setPointerCapture(e.pointerId)});
 garage.addEventListener('pointermove',e=>{if(!drag)return;rotY+=(e.clientX-lastX)*.009;rotX=Math.max(-.3,Math.min(.55,rotX+(e.clientY-lastY)*.004));lastX=e.clientX;lastY=e.clientY});
 garage.addEventListener('pointerup',()=>drag=false);garage.addEventListener('pointercancel',()=>drag=false);
-garage.addEventListener('wheel',e=>{zoom=Math.max(4.5,Math.min(11,zoom+e.deltaY*.008))},{passive:true});
+garage.addEventListener('wheel',e=>{zoom=Math.max(4.5,Math.min(11,zoom+e.deltaY*.008))},{passive:true});\ninit();
 garage.addEventListener('touchmove',e=>{if(e.touches.length===2){const dx=e.touches[0].clientX-e.touches[1].clientX;zoom=Math.max(4.5,Math.min(11,8-Math.abs(dx)*.006))}},{passive:true});
 </script>
 </body></html>
