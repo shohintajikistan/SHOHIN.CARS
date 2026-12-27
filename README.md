@@ -1,23 +1,16 @@
-# SHOHIN.CARS — Texas Run
+# SHOHIN.CARS — Godot 4.8 Open Desert World
 
-Mobile-friendly browser racing prototype on a 27 km Texas-inspired desert highway.
+Mobile-friendly Godot 4.8 rally driving prototype.
+
+## Open world
+- Procedurally generated desert terrain streams in chunks around the player.
+- Drive in any direction; the world continues generating as you travel.
+- Distant chunks are unloaded to keep memory and rendering costs controlled.
+- Rolling sand dunes, procedural sand material, scattered rocks and cacti.
+- The same terrain height function is used for the ground collision and tire marks.
 
 ## Controls
-- Touch: hold left/right to steer; hold NITRO to boost.
-- Keyboard: Arrow keys or A/D; Space/Shift for nitro; Enter to start.
+- Touch: hold left/right to steer; hold GAS to accelerate and BRAKE to slow down or drift.
+- Keyboard: W/A/S/D or arrow keys.
 
-## Current prototype
-- 27 km race and finish state
-- Player plus five AI rivals
-- Procedural desert highway, road markings, distant mesas, cacti, scrub and roadside fence
-- Responsive canvas rendering and touch controls
-
-Open `index.html` in a modern browser. No API key or build step is required.
-
-## Roadmap
-1. Detailed 3D cars and real 3D desert terrain
-2. Improved lighting, shadows, wheel animation and camera physics
-3. AI overtaking, blocking, collisions and difficulty levels
-4. Engine audio, car selection, checkpoints and race results
-
-This is an early playable prototype, not yet a photorealistic 3D release.
+The browser build is deployed to GitHub Pages from the Godot 4.8 project on the `godot-4.8-port` branch.
