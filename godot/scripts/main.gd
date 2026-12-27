@@ -12,6 +12,14 @@ var track_segments: Array[MeshInstance3D] = []
 var normal_track_material: StandardMaterial3D
 var drift_track_material: StandardMaterial3D
 
+const CHUNK_SIZE: float = 180.0
+const CHUNK_RADIUS: int = 2
+const CHUNK_KEEP_RADIUS: int = 3
+var terrain_noise: FastNoiseLite
+var sand_material: ShaderMaterial
+var world_chunks: Dictionary = {}
+var last_chunk := Vector2i(999999, 999999)
+
 func _ready() -> void:
 	_create_world()
 	_create_car()
@@ -23,15 +31,16 @@ func _physics_process(_delta: float) -> void:
 		car.throttle = 1.0 if held.gas else 0.0
 		car.brake = 1.0 if held.brake and car.linear_velocity.length() > 0.6 else 0.0
 		car.steering = (1.0 if held.right else 0.0) - (1.0 if held.left else 0.0)
+		_update_world_chunks()
 		_update_tire_tracks()
 		if speed_label:
 			speed_label.text = "%03d KM/H" % int(car.linear_velocity.length() * 3.6)
 
 func _process(delta: float) -> void:
 	if car and camera:
-		var target: Vector3 = car.global_position + Vector3(0, 4.4, 9.2)
+		var target: Vector3 = car.global_position + Vector3(0, 6.0, 11.5)
 		camera.global_position = camera.global_position.lerp(target, 1.0 - exp(-4.0 * delta))
-		camera.look_at(car.global_position + Vector3(0, 0.8, -2.0), Vector3.UP)
+		camera.look_at(car.global_position + Vector3(0, 1.0, -3.0), Vector3.UP)
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey:
@@ -51,7 +60,7 @@ func _create_world() -> void:
 	environment.ambient_light_energy = 0.65
 	environment.fog_enabled = true
 	environment.fog_light_color = Color(0.82, 0.72, 0.57)
-	environment.fog_density = 0.0018
+	environment.fog_density = 0.0012
 	env.environment = environment
 	add_child(env)
 
@@ -59,31 +68,17 @@ func _create_world() -> void:
 	sun.rotation_degrees = Vector3(-42, -28, 0)
 	sun.light_energy = 1.35
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 100.0
+	sun.directional_shadow_max_distance = 140.0
 	add_child(sun)
 
-	var ground_body := StaticBody3D.new()
-	ground_body.name = "DesertCollision"
-	var collision := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(2000, 1, 2000)
-	collision.shape = shape
-	collision.position.y = -0.5
-	var ground_physics := PhysicsMaterial.new()
-	ground_physics.friction = 1.25
-	ground_physics.rough = true
-	ground_body.physics_material_override = ground_physics
-	ground_body.add_child(collision)
-	add_child(ground_body)
+	terrain_noise = FastNoiseLite.new()
+	terrain_noise.seed = 48208
+	terrain_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	terrain_noise.frequency = 0.0045
+	terrain_noise.fractal_octaves = 4
+	terrain_noise.fractal_lacunarity = 2.0
+	terrain_noise.fractal_gain = 0.48
 
-	var ground := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(2000, 2000)
-	plane.subdivide_width = 80
-	plane.subdivide_depth = 80
-	ground.mesh = plane
-	ground.position.y = -0.12
-	var sand := ShaderMaterial.new()
 	var sand_shader := Shader.new()
 	sand_shader.code = """
 shader_type spatial;
@@ -130,51 +125,160 @@ void fragment() {
 	SPECULAR = 0.12;
 }
 """
-	sand.shader = sand_shader
-	ground.material_override = sand
-	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(ground)
-	_scatter_desert()
+	sand_material = ShaderMaterial.new()
+	sand_material.shader = sand_shader
+	_update_world_chunks(true)
 
-func _scatter_desert() -> void:
+func _update_world_chunks(force: bool = false) -> void:
+	if not is_instance_valid(car) and not force:
+		return
+	var world_position := Vector3.ZERO if force else car.global_position
+	var center := Vector2i(floori(world_position.x / CHUNK_SIZE), floori(world_position.z / CHUNK_SIZE))
+	if not force and center == last_chunk:
+		return
+	last_chunk = center
+
+	for z in range(-CHUNK_RADIUS, CHUNK_RADIUS + 1):
+		for x in range(-CHUNK_RADIUS, CHUNK_RADIUS + 1):
+			var key := center + Vector2i(x, z)
+			if not world_chunks.has(key):
+				_create_world_chunk(key)
+
+	var remove_keys: Array[Vector2i] = []
+	for key in world_chunks.keys():
+		var chunk_key: Vector2i = key
+		if absi(chunk_key.x - center.x) > CHUNK_KEEP_RADIUS or absi(chunk_key.y - center.y) > CHUNK_KEEP_RADIUS:
+			remove_keys.append(chunk_key)
+	for key in remove_keys:
+		var old_chunk: Node = world_chunks[key]
+		world_chunks.erase(key)
+		old_chunk.queue_free()
+
+func _terrain_height(world_x: float, world_z: float) -> float:
+	var broad := terrain_noise.get_noise_2d(world_x, world_z)
+	var fine := terrain_noise.get_noise_2d(world_x * 2.7 + 91.0, world_z * 2.7 - 37.0)
+	return broad * 5.0 + fine * 0.8
+
+func _create_world_chunk(key: Vector2i) -> void:
+	var chunk := Node3D.new()
+	chunk.name = "DesertChunk_%d_%d" % [key.x, key.y]
+	chunk.position = Vector3(key.x * CHUNK_SIZE, 0.0, key.y * CHUNK_SIZE)
+	add_child(chunk)
+	world_chunks[key] = chunk
+
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var divisions := 32
+	var step := CHUNK_SIZE / float(divisions)
+	var origin_x := float(key.x) * CHUNK_SIZE
+	var origin_z := float(key.y) * CHUNK_SIZE
+	for z in range(divisions):
+		for x in range(divisions):
+			var x0 := x * step
+			var x1 := (x + 1) * step
+			var z0 := z * step
+			var z1 := (z + 1) * step
+			var a := Vector3(x0, _terrain_height(origin_x + x0, origin_z + z0), z0)
+			var b := Vector3(x0, _terrain_height(origin_x + x0, origin_z + z1), z1)
+			var c := Vector3(x1, _terrain_height(origin_x + x1, origin_z + z0), z0)
+			var d := Vector3(x1, _terrain_height(origin_x + x1, origin_z + z1), z1)
+			surface.add_vertex(a)
+			surface.add_vertex(b)
+			surface.add_vertex(c)
+			surface.add_vertex(c)
+			surface.add_vertex(b)
+			surface.add_vertex(d)
+	surface.generate_normals()
+	var terrain_mesh := surface.commit()
+
+	var terrain := MeshInstance3D.new()
+	terrain.mesh = terrain_mesh
+	terrain.material_override = sand_material
+	terrain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	chunk.add_child(terrain)
+
+	var ground_body := StaticBody3D.new()
+	ground_body.name = "TerrainCollision"
+	var collision := CollisionShape3D.new()
+	collision.shape = terrain_mesh.create_trimesh_shape()
+	ground_body.add_child(collision)
+	var ground_physics := PhysicsMaterial.new()
+	ground_physics.friction = 1.25
+	ground_physics.rough = true
+	ground_body.physics_material_override = ground_physics
+	chunk.add_child(ground_body)
+
+	_add_chunk_props(chunk, key, origin_x, origin_z)
+
+func _add_chunk_props(chunk: Node3D, key: Vector2i, origin_x: float, origin_z: float) -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 48208
-	var rock_mat := StandardMaterial3D.new()
-	rock_mat.albedo_color = Color(0.38, 0.31, 0.25)
-	rock_mat.roughness = 1.0
-	var cactus_mat := StandardMaterial3D.new()
-	cactus_mat.albedo_color = Color(0.16, 0.28, 0.12)
-	cactus_mat.roughness = 0.9
-	for i in range(180):
-		var x := rng.randf_range(-95, 95)
-		var z := rng.randf_range(-190, 190)
-		if absf(x) < 7.0 and absf(z) < 35.0:
+	rng.seed = hash(key)
+	var rock_mesh := SphereMesh.new()
+	rock_mesh.radius = 0.8
+	rock_mesh.height = 1.0
+	var cactus_mesh := CylinderMesh.new()
+	cactus_mesh.top_radius = 0.13
+	cactus_mesh.bottom_radius = 0.2
+	cactus_mesh.height = 2.2
+
+	var rock_material := StandardMaterial3D.new()
+	rock_material.albedo_color = Color(0.38, 0.31, 0.25)
+	rock_material.roughness = 1.0
+	var cactus_material := StandardMaterial3D.new()
+	cactus_material.albedo_color = Color(0.16, 0.28, 0.12)
+	cactus_material.roughness = 0.9
+
+	var rocks := MultiMesh.new()
+	rocks.transform_format = MultiMesh.TRANSFORM_3D
+	rocks.mesh = rock_mesh
+	var rock_transforms: Array[Transform3D] = []
+	for i in range(22):
+		var px := rng.randf_range(5.0, CHUNK_SIZE - 5.0)
+		var pz := rng.randf_range(5.0, CHUNK_SIZE - 5.0)
+		var wx := origin_x + px
+		var wz := origin_z + pz
+		if absf(wx) < 9.0:
 			continue
-		var rock := MeshInstance3D.new()
-		var mesh := SphereMesh.new()
-		mesh.radius = rng.randf_range(0.35, 1.6)
-		mesh.height = mesh.radius * rng.randf_range(0.7, 1.5)
-		rock.mesh = mesh
-		rock.material_override = rock_mat
-		rock.position = Vector3(x, mesh.height * 0.35, z)
-		rock.scale = Vector3(rng.randf_range(0.8, 2.0), 0.7, rng.randf_range(0.8, 1.7))
-		add_child(rock)
-	for i in range(55):
-		var cactus := MeshInstance3D.new()
-		var mesh := CylinderMesh.new()
-		mesh.top_radius = 0.16
-		mesh.bottom_radius = 0.22
-		mesh.height = rng.randf_range(1.2, 3.0)
-		cactus.mesh = mesh
-		cactus.material_override = cactus_mat
-		cactus.position = Vector3(rng.randf_range(-85, 85), mesh.height * 0.5, rng.randf_range(-170, 170))
-		if absf(cactus.position.x) > 7.0 or absf(cactus.position.z) > 35.0:
-			add_child(cactus)
+		var scale := Vector3(rng.randf_range(0.7, 2.1), rng.randf_range(0.45, 1.0), rng.randf_range(0.7, 1.8))
+		var pos := Vector3(px, _terrain_height(wx, wz) + 0.35, pz)
+		rock_transforms.append(Transform3D(Basis().scaled(scale), pos))
+	rocks.instance_count = rock_transforms.size()
+	for i in range(rock_transforms.size()):
+		rocks.set_instance_transform(i, rock_transforms[i])
+	var rock_instances := MultiMeshInstance3D.new()
+	rock_instances.multimesh = rocks
+	rock_instances.material_override = rock_material
+	rock_instances.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	chunk.add_child(rock_instances)
+
+	var cacti := MultiMesh.new()
+	cacti.transform_format = MultiMesh.TRANSFORM_3D
+	cacti.mesh = cactus_mesh
+	var cactus_transforms: Array[Transform3D] = []
+	for i in range(7):
+		var px := rng.randf_range(8.0, CHUNK_SIZE - 8.0)
+		var pz := rng.randf_range(8.0, CHUNK_SIZE - 8.0)
+		var wx := origin_x + px
+		var wz := origin_z + pz
+		if absf(wx) < 10.0:
+			continue
+		var height := rng.randf_range(1.0, 3.1)
+		var scale := Vector3(1.0, height / 2.2, 1.0)
+		var pos := Vector3(px, _terrain_height(wx, wz) + height * 0.5, pz)
+		cactus_transforms.append(Transform3D(Basis().scaled(scale), pos))
+	cacti.instance_count = cactus_transforms.size()
+	for i in range(cactus_transforms.size()):
+		cacti.set_instance_transform(i, cactus_transforms[i])
+	var cactus_instances := MultiMeshInstance3D.new()
+	cactus_instances.multimesh = cacti
+	cactus_instances.material_override = cactus_material
+	cactus_instances.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	chunk.add_child(cactus_instances)
 
 func _create_car() -> void:
 	car = RallyCarScript.new()
 	car.name = "PlayerRallyCar"
-	car.position = Vector3(0, 1.1, 0)
+	car.position = Vector3(0, 7.0, 0)
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(1.9, 1.25, 3.8)
@@ -210,7 +314,7 @@ func _update_tire_tracks() -> void:
 			mark.mesh = tread
 			mark.material_override = drift_track_material if car.drift_amount > 0.25 else normal_track_material
 			mark.position = (previous + next) * 0.5
-			mark.position.y = 0.018
+			mark.position.y = _terrain_height(mark.position.x, mark.position.z) + 0.025
 			mark.look_at(mark.position + (next - previous).normalized(), Vector3.UP)
 			mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mark)
