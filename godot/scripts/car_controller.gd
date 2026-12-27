@@ -8,14 +8,14 @@ class_name RallyCar
 @export var lateral_grip: float = 7.0
 
 const MODEL_PATH := "res://models/rally-car.glb"
-var throttle := 0.0
-var steering := 0.0
-var brake := 0.0
+var throttle: float = 0.0
+var steering: float = 0.0
+var brake: float = 0.0
 var wheel_nodes: Array[Node3D] = []
 var front_wheels: Array[Node3D] = []
-var wheel_radius := 0.48
-var model_loaded := false
-var drift_amount := 0.0
+var wheel_radius: float = 0.48
+var model_loaded: bool = false
+var drift_amount: float = 0.0
 
 func _ready() -> void:
 	mass = 1480.0
@@ -27,28 +27,29 @@ func _ready() -> void:
 	_load_real_vehicle()
 
 func _physics_process(delta: float) -> void:
-	var forward := -global_transform.basis.z
-	var right := global_transform.basis.x
-	var forward_speed := linear_velocity.dot(forward)
-	var side_speed := linear_velocity.dot(right)
+	var forward: Vector3 = -global_transform.basis.z
+	var right: Vector3 = global_transform.basis.x
+	var forward_speed: float = linear_velocity.dot(forward)
+	var side_speed: float = linear_velocity.dot(right)
+	var speed_factor: float = clampf(absf(forward_speed) / 5.0, 0.0, 1.0)
 	if throttle > 0.0 and forward_speed < max_speed:
 		apply_central_force(forward * throttle * engine_force)
 	elif throttle < 0.0 and forward_speed > -12.0:
 		apply_central_force(forward * throttle * reverse_force)
 	if brake > 0.0:
 		apply_central_force(-linear_velocity * brake * 2100.0)
-		var speed_factor := clamp(absf(forward_speed) / 5.0, 0.0, 1.0)
+
 	# Brake + steering acts like a light handbrake: rear grip falls and the car can slide.
-	var wants_drift := brake > 0.15 and absf(steering) > 0.12 and speed_factor > 0.25
-	var target_drift := 1.0 if wants_drift else 0.0
+	var wants_drift: bool = brake > 0.15 and absf(steering) > 0.12 and speed_factor > 0.25
+	var target_drift: float = 1.0 if wants_drift else 0.0
 	drift_amount = move_toward(drift_amount, target_drift, delta * 2.8)
-	var grip_now := lerpf(lateral_grip, 2.0, drift_amount)
+	var grip_now: float = lerpf(lateral_grip, 2.0, drift_amount)
 	apply_central_force(-right * side_speed * grip_now * mass)
 	apply_torque(Vector3.UP * -steering * steering_strength * speed_factor * mass * lerpf(0.72, 1.15, drift_amount))
 	for wheel in wheel_nodes:
 		wheel.rotate_object_local(Vector3.RIGHT, forward_speed * delta / wheel_radius)
 	for wheel in front_wheels:
-		var base_rotation := wheel.get_meta("base_rotation", wheel.rotation)
+		var base_rotation: Vector3 = wheel.get_meta("base_rotation", wheel.rotation)
 		wheel.rotation = Vector3(base_rotation.x, base_rotation.y + steering * 0.38, base_rotation.z)
 
 func _load_real_vehicle() -> void:
@@ -73,7 +74,7 @@ func _load_real_vehicle() -> void:
 func _collect_wheels(node: Node) -> void:
 	for child in node.get_children():
 		if child is Node3D:
-			var n := String(child.name).to_lower()
+			var n: String = String(child.name).to_lower()
 			if n.begins_with("wheel_") or n.begins_with("wheel"):
 				wheel_nodes.append(child)
 				if n.contains("_fl") or n.contains("_fr") or n.ends_with("fl") or n.ends_with("fr"):
