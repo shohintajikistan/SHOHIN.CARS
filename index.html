@@ -60,16 +60,44 @@ const bind=(id,fn)=>{const el=$(id);const down=e=>{e.preventDefault();el.classLi
 bind('steerLeft',v=>steer=v?-1:0);bind('right',v=>steer=v?1:0);bind('gas',v=>throttle=v);bind('brake',v=>braking=v);bind('nitro',v=>boost=v);
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')steer=-1;if(e.key==='ArrowRight'||e.key==='d')steer=1;if(e.key==='ArrowUp'||e.key==='w')throttle=true;if(e.key==='ArrowDown'||e.key==='s')braking=true;if(e.key===' ')boost=true});
 addEventListener('keyup',e=>{if(['ArrowLeft','a','ArrowRight','d'].includes(e.key))steer=0;if(['ArrowUp','w'].includes(e.key))throttle=false;if(['ArrowDown','s'].includes(e.key))braking=false;if(e.key===' ')boost=false});
-$('start').addEventListener('click',()=>{$('message').style.display='none';active=true;last=performance.now();});
+let audioCtx=null,engineOsc=null,engineHarmonic=null,engineGain=null,harmonicGain=null,engineFilter=null;
+const startEngineAudio=()=>{
+ try{
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContextClass)return;
+  if(!audioCtx){
+   audioCtx=new AudioContextClass();
+   engineOsc=audioCtx.createOscillator();engineOsc.type='sawtooth';
+   engineHarmonic=audioCtx.createOscillator();engineHarmonic.type='triangle';
+   engineFilter=audioCtx.createBiquadFilter();engineFilter.type='lowpass';engineFilter.frequency.value=420;
+   engineGain=audioCtx.createGain();engineGain.gain.value=0;
+   harmonicGain=audioCtx.createGain();harmonicGain.gain.value=.18;
+   engineOsc.connect(engineFilter);engineHarmonic.connect(engineFilter);
+   engineFilter.connect(engineGain);engineGain.connect(audioCtx.destination);
+   engineOsc.start();engineHarmonic.start();
+  }
+  if(audioCtx.state==='suspended')audioCtx.resume();
+ }catch(err){console.warn('Engine audio unavailable',err)}
+};
+const updateEngineAudio=()=>{
+ if(!audioCtx||!engineOsc)return;
+ const running=active?1:0,load=throttle?1:.38;
+ const rpm=48+speed*2.25+(throttle?18:0);
+ engineOsc.frequency.setTargetAtTime(rpm,audioCtx.currentTime,.08);
+ engineHarmonic.frequency.setTargetAtTime(rpm*2.02,audioCtx.currentTime,.08);
+ engineFilter.frequency.setTargetAtTime(300+speed*19+(throttle?420:0),audioCtx.currentTime,.1);
+ engineGain.gain.setTargetAtTime(running?(.045+Math.min(speed/90,.35)*.11)*load:0,audioCtx.currentTime,.12);
+};
+$('start').addEventListener('click',()=>{$('message').style.display='none';startEngineAudio();active=true;last=performance.now();});
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 engine.runRenderLoop(()=>{const now=performance.now(),dt=Math.min(.04,(now-last)/1000||0);last=now;if(active){
  const max=boost&&nitro>0?92:76;speed=clamp(speed+(throttle?25*dt:0)-(braking?52*dt:2.2*dt)+(boost&&nitro>0?14*dt:0),0,max);if(boost&&nitro>0)nitro=Math.max(0,nitro-24*dt);else nitro=Math.min(100,nitro+6*dt);
- car.position.x=clamp(car.position.x+steer*speed*.035*dt,-5.3,5.3);car.rotation.y=-steer*.13;car.rotation.z=-steer*.055;
+ car.position.x=clamp(car.position.x+steer*speed*.035*dt,-5.3,5.3);car.position.z+=speed*dt;car.rotation.y=-steer*.13;car.rotation.z=-steer*.055;
  for(const w of car.metadata.wheels)w.rotation.x+=speed*dt*.09;
- distance+=speed*dt;for(const seg of roadParts){if(seg.position.z+100<car.position.z-25)seg.position.z+=700}
+ distance=car.position.z;ground.position.z=car.position.z+180;for(const seg of roadParts){if(seg.position.z+100<car.position.z-25)seg.position.z+=700}
  for(let i=0;i<scenery.length;i++){const obj=scenery[i];if(obj.position.z<car.position.z-50)obj.position.z+=1980}
- rivals.forEach((r,i)=>{r.position.z-=((speed-(63+i*1.8))*dt*.28);if(r.position.z<car.position.z-20)r.position.z=car.position.z+100+i*28;r.metadata.wheels.forEach(w=>w.rotation.x+=dt*5)});
- $('speed').textContent=Math.round(speed*3.6);$('distanceLeft').textContent=Math.max(0,27-distance/1000).toFixed(1);$('place').textContent='1/6';$('fill').style.width=Math.min(100,distance/27000*100)+'%';$('status').textContent='RACE LIVE · '+(distance/1000).toFixed(2)+' / 27 KM';
+ rivals.forEach((r,i)=>{r.position.z+=(54+i*2.2)*dt;if(r.position.z<car.position.z-20)r.position.z=car.position.z+105+i*28;r.metadata.wheels.forEach(w=>w.rotation.x+=dt*5)});
+ updateEngineAudio();$('speed').textContent=Math.round(speed*3.6);$('distanceLeft').textContent=Math.max(0,27-distance/1000).toFixed(1);$('place').textContent='1/6';$('fill').style.width=Math.min(100,distance/27000*100)+'%';$('status').textContent='RACE LIVE · '+(distance/1000).toFixed(2)+' / 27 KM';
  if(distance>=27000){active=false;$('message').style.display='grid';$('message').querySelector('h1').textContent='ФИНИШ!';$('message').querySelector('p').textContent='Ты завершил 27-километровое ралли.';$('start').textContent='ЕЩЁ РАЗ';$('start').onclick=()=>location.reload()}
  }
  scene.render();
