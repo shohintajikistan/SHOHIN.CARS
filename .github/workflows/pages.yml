@@ -1,73 +1,47 @@
-name: Deploy SHOHIN.CARS to GitHub Pages
+name: Deploy SHOHIN.CARS (Babylon.js)
+
 on:
   push:
     branches: [main]
   workflow_dispatch:
+
 permissions:
   contents: read
   pages: write
   id-token: write
+
 concurrency:
   group: pages
   cancel-in-progress: true
+
 jobs:
-  deploy:
+  validate-and-deploy:
+    runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
     steps:
-      - name: Checkout website
+      - name: Checkout Babylon.js game
         uses: actions/checkout@v4
 
-      - name: Checkout Godot 4.8 project
-        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
-          ref: godot-4.8-port
-          path: godot-src
+          node-version: 22
 
-      - name: Download Godot 4.8 and Web export templates
-        run: |
-          wget -q https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -O godot.zip
-          unzip -q godot.zip -d /tmp/godot
-          chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
-          wget -q https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz -O templates.tpz
-          mkdir -p "$HOME/.local/share/godot/export_templates/4.8.stable"
-          unzip -q templates.tpz -d "$HOME/.local/share/godot/export_templates/4.8.stable"
-          RELEASE_TEMPLATE=$(find "$HOME/.local/share/godot/export_templates/4.8.stable" -type f -name 'web_nothreads_release.zip' -print -quit)
-          DEBUG_TEMPLATE=$(find "$HOME/.local/share/godot/export_templates/4.8.stable" -type f -name 'web_nothreads_debug.zip' -print -quit)
-          test -n "$RELEASE_TEMPLATE"
-          test -n "$DEBUG_TEMPLATE"
-          cp "$RELEASE_TEMPLATE" "$HOME/.local/share/godot/export_templates/4.8.stable/web_nothreads_release.zip"
-          cp "$DEBUG_TEMPLATE" "$HOME/.local/share/godot/export_templates/4.8.stable/web_nothreads_debug.zip"
+      - name: Validate game source
+        run: node scripts/check-project.mjs
 
-      - name: Import and export Godot browser game
-        run: |
-          npm install --global @gltf-transform/cli
-          gltf-transform copy godot-src/godot/models/rally-car.glb /tmp/rally-car-unpacked.glb
-          gltf-transform dequantize /tmp/rally-car-unpacked.glb godot-src/godot/models/rally-car.glb
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --editor --path godot-src/godot --import
-          mkdir -p site
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path godot-src/godot --export-release "Web" "$GITHUB_WORKSPACE/site/index.html"
-          test -s site/index.html
-          ls -lh site
-
-      - name: Keep previous browser prototype
-        run: |
-          mkdir -p site/legacy
-          tar --exclude=.git --exclude=godot-src --exclude=site -cf - . | tar -xf - -C site/legacy
-          cat > site/legacy/README.txt <<'EOF'
-          Previous browser prototype. The new Godot 4.8 game is at the site root.
-          EOF
-
-      - name: Configure Pages
+      - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
         with:
           enablement: true
-      - name: Upload site
+
+      - name: Upload Babylon.js game
         uses: actions/upload-pages-artifact@v3
         with:
-          path: site
-      - name: Deploy
+          path: .
+
+      - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
