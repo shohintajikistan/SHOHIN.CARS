@@ -15,9 +15,9 @@
 </head>
 <body>
 <canvas id="renderCanvas"></canvas>
-<div id="hud"><div class="brand">SHOHIN CARS<small id="status">READY · 27 KM RALLY</small></div><div class="stats"><div class="stat"><b id="speed">0</b><span>KM/H</span></div><div class="stat"><b id="place">1/6</b><span>PLACE</span></div><div class="stat"><b id="left">27.0</b><span>KM LEFT</span></div></div></div>
+<div id="hud"><div class="brand">SHOHIN CARS<small id="status">READY · 27 KM RALLY</small></div><div class="stats"><div class="stat"><b id="speed">0</b><span>KM/H</span></div><div class="stat"><b id="place">1/6</b><span>PLACE</span></div><div class="stat"><b id="distanceLeft">27.0</b><span>KM LEFT</span></div></div></div>
 <div id="progress"><div id="fill"></div></div>
-<div id="controls"><div class="group"><button class="ctrl" id="left">◀</button><button class="ctrl" id="right">▶</button></div><div class="group"><button class="ctrl pedal" id="brake">BRAKE</button><button class="ctrl pedal" id="gas">GAS</button></div></div><button class="ctrl" id="nitro">NITRO</button>
+<div id="controls"><div class="group"><button class="ctrl" id="steerLeft">◀</button><button class="ctrl" id="right">▶</button></div><div class="group"><button class="ctrl pedal" id="brake">BRAKE</button><button class="ctrl pedal" id="gas">GAS</button></div></div><button class="ctrl" id="nitro">NITRO</button>
 <div id="message"><div class="panel"><h1>SHOHIN CARS</h1><p>Texas Run · 27 km desert rally<br>Управление: ◀ ▶, GAS, BRAKE и NITRO.<br>Babylon.js · 3D-мир · мобильное управление</p><button id="start">НАЧАТЬ ГОНКУ</button></div></div>
 <div id="error"><div><h2>Не удалось запустить 3D-графику</h2><p>Проверь подключение к интернету и поддержку WebGL в браузере.</p></div></div>
 <script src="https://cdn.babylonjs.com/babylon.js"></script>
@@ -57,7 +57,7 @@ for(let i=0;i<90;i++){const z=i*22+20;for(const side of [-1,1]){if(Math.random()
 for(let i=0;i<5;i++){const rival=createCar('rival '+i,['#e5b33e','#3e8fc5','#45a875','#a66bd0','#d9dce0'][i]);rival.position.set((i%2?1:-1)*(2.5+Math.random()*2),0,25+i*24);rivals.push(rival)}
 const dustMat=new B.StandardMaterial('dust',scene);dustMat.diffuseColor=new B.Color3(.72,.54,.34);dustMat.alpha=.45;
 const bind=(id,fn)=>{const el=$(id);const down=e=>{e.preventDefault();el.classList.add('down');fn(true)};const up=e=>{if(e)e.preventDefault();el.classList.remove('down');fn(false)};el.addEventListener('pointerdown',down);['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,up))};
-bind('left',v=>steer=v?-1:0);bind('right',v=>steer=v?1:0);bind('gas',v=>throttle=v);bind('brake',v=>braking=v);bind('nitro',v=>boost=v);
+bind('steerLeft',v=>steer=v?-1:0);bind('right',v=>steer=v?1:0);bind('gas',v=>throttle=v);bind('brake',v=>braking=v);bind('nitro',v=>boost=v);
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')steer=-1;if(e.key==='ArrowRight'||e.key==='d')steer=1;if(e.key==='ArrowUp'||e.key==='w')throttle=true;if(e.key==='ArrowDown'||e.key==='s')braking=true;if(e.key===' ')boost=true});
 addEventListener('keyup',e=>{if(['ArrowLeft','a','ArrowRight','d'].includes(e.key))steer=0;if(['ArrowUp','w'].includes(e.key))throttle=false;if(['ArrowDown','s'].includes(e.key))braking=false;if(e.key===' ')boost=false});
 $('start').addEventListener('click',()=>{$('message').style.display='none';active=true;last=performance.now();});
@@ -69,7 +69,7 @@ engine.runRenderLoop(()=>{const now=performance.now(),dt=Math.min(.04,(now-last)
  distance+=speed*dt;for(const seg of roadParts){if(seg.position.z+100<car.position.z-25)seg.position.z+=700}
  for(let i=0;i<scenery.length;i++){const obj=scenery[i];if(obj.position.z<car.position.z-50)obj.position.z+=1980}
  rivals.forEach((r,i)=>{r.position.z-=((speed-(63+i*1.8))*dt*.28);if(r.position.z<car.position.z-20)r.position.z=car.position.z+100+i*28;r.metadata.wheels.forEach(w=>w.rotation.x+=dt*5)});
- $('speed').textContent=Math.round(speed*3.6);$('left').textContent=Math.max(0,27-distance/1000).toFixed(1);$('place').textContent='1/6';$('fill').style.width=Math.min(100,distance/27000*100)+'%';$('status').textContent='RACE LIVE · '+(distance/1000).toFixed(2)+' / 27 KM';
+ $('speed').textContent=Math.round(speed*3.6);$('distanceLeft').textContent=Math.max(0,27-distance/1000).toFixed(1);$('place').textContent='1/6';$('fill').style.width=Math.min(100,distance/27000*100)+'%';$('status').textContent='RACE LIVE · '+(distance/1000).toFixed(2)+' / 27 KM';
  if(distance>=27000){active=false;$('message').style.display='grid';$('message').querySelector('h1').textContent='ФИНИШ!';$('message').querySelector('p').textContent='Ты завершил 27-километровое ралли.';$('start').textContent='ЕЩЁ РАЗ';$('start').onclick=()=>location.reload()}
  }
  scene.render();
