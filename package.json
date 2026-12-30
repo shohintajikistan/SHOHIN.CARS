@@ -1,0 +1,9 @@
+{
+  "name": "shohin-cars",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Mobile-first Babylon.js desert rally browser game",
+  "scripts": {
+    "check": "node scripts/check-project.mjs"
+  }
+}
