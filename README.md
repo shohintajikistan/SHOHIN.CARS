@@ -14,7 +14,7 @@ The game loads Babylon.js from its official public CDN. No API key, account, pai
 
 - Touch: hold left/right, GAS, BRAKE, and NITRO.
 - Keyboard: WASD or arrow keys; Space activates nitro.
-- Camera: third-person chase camera; drag on the canvas to look around.
+- Camera: third-person chase camera following the player's vehicle.
 
 ## Current prototype
 
