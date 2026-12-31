@@ -84,7 +84,7 @@ sand.diffuseTexture=noiseTexture('fine desert sand','#b98b59',95,18);sand.diffus
 roadMat.diffuseTexture=noiseTexture('asphalt grain','#34383a',75,26);roadMat.diffuseTexture.uScale=2;roadMat.diffuseTexture.vScale=12;
 roadMat.specularColor=new B.Color3(.08,.08,.08);
 const ground=B.MeshBuilder.CreateGround('desert',{width:500,height:500},scene);ground.position.y=-.22;ground.material=sand;
-const createCar=(name,color)=>{
+const createCar=(name,color,variant=0)=>{
  const root=new B.TransformNode(name,scene);
  const paint=mat(name+' metallic paint',color,.13,.82), trim=mat(name+' black trim','#101519',.34,.22);paint.specularColor=new B.Color3(.9,.9,.9);paint.specularPower=96;
  const windowMat=mat(name+' tinted glass','#152c38',.16,.42), chrome=mat(name+' chrome','#c3cbd0',.2,.82);
@@ -137,9 +137,14 @@ const createCar=(name,color)=>{
  box('hood intake',[0,1.145,1.38],[.48,.035,.32],trim);
  for(const side of [-1,1]){box('front fender flare',[side*.94,.73,1.15],[.16,.22,1.05],paint);box('rear fender flare',[side*.94,.73,-1.22],[.16,.22,1.02],paint);box('door chrome crease',[side*.925,.76,-.35],[.025,.025,.92],chrome);box('hood sculpt line',[side*.39,1.13,1.28],[.025,.025,1.05],chrome);box('quarter panel vent',[side*.91,1.04,-1.25],[.035,.12,.36],trim)}
  box('front emblem',[0,.89,2.135],[.16,.12,.025],chrome);box('rear emblem',[0,.96,-2.09],[.22,.08,.025],chrome);
+ const stripeMat=mat(name+' racing livery',variant===1?'#f4f0e8':variant===2?'#f3c63c':variant===3?'#101820':'#e9edf2',.22,.7);
+ if(variant===0){box('center racing stripe left',[-.2,1.045,.1],[.095,.025,3.55],stripeMat);box('center racing stripe right',[.2,1.045,.1],[.095,.025,3.55],stripeMat);box('front splitter accent',[0,.43,2.34],[1.25,.035,.035],stripeMat)}
+ if(variant===1){sphere('raised SUV roof',[0,1.79,-.36],[.7,.18,.84],paint,20);box('roof rack',[0,1.99,-.35],[1.18,.055,1.35],trim);for(const x of [-.48,.48])box('roof rail',[x,2.04,-.35],[.055,.06,1.42],chrome);for(const x of [-.62,-.2,.2,.62])box('rally roof lamp',[x,1.99,.45],[.16,.11,.12],headMat)}
+ if(variant===2){box('muscle hood power bulge',[0,1.13,1.2],[.46,.13,.82],paint);box('muscle hood scoop',[0,1.22,1.25],[.3,.08,.48],trim);for(const x of [-.42,.42])box('muscle side vent',[x,.93,1.5],[.12,.13,.38],trim)}
+ if(variant===3){box('GT racing rear wing',[0,1.72,-2.08],[1.95,.1,.34],chrome);for(const x of [-.62,.62])box('GT wing support',[x,1.58,-2.02],[.075,.25,.1],trim);for(const side of [-1,1])box('GT aero fin',[side*.94,.76,-.5],[.12,.35,.82],stripeMat)}
  root.position.y=0;root.metadata={wheels:ws};return root
 };
-car=createCar('player','#d94b32');camera.lockedTarget=car;
+car=createCar('player','#1769d2',0);camera.lockedTarget=car;
 const makeRoadChunk=z=>{const g=new B.TransformNode('road segment',scene);g.position.z=z;const slab=B.MeshBuilder.CreateGround('road',{width:13,height:100},scene);slab.position.y=-.08;slab.parent=g;slab.material=roadMat;const shoulderL=B.MeshBuilder.CreateBox('gravel shoulder',{width:2.5,height:.08,depth:100},scene);shoulderL.position.set(-7.7,-.12,0);shoulderL.parent=g;shoulderL.material=sand;const shoulderR=shoulderL.clone('shoulderR');shoulderR.position.x=7.7;shoulderR.parent=g;
 for(const side of [-1,1]){const edge=B.MeshBuilder.CreateBox('road edge line',{width:.13,height:.025,depth:100},scene);edge.position.set(side*6.25,-.025,0);edge.parent=g;edge.material=stripe;const rail=B.MeshBuilder.CreateBox('metal guardrail',{width:.13,height:.22,depth:100},scene);rail.position.set(side*9.05,.72,0);rail.parent=g;rail.material=alloy;for(let p=-45;p<50;p+=12){const post=B.MeshBuilder.CreateBox('guardrail support',{width:.12,height:.85,depth:.14},scene);post.position.set(side*9.05,.25,p);post.parent=g;post.material=rock;const reflector=B.MeshBuilder.CreateBox('amber road reflector',{width:.035,height:.12,depth:.2},scene);reflector.position.set(side*8.96,.78,p);reflector.parent=g;reflector.material=stripe}}
 for(let z0=-45;z0<50;z0+=12){const dash=B.MeshBuilder.CreateBox('lane dash',{width:.14,height:.025,depth:5},scene);dash.position.set(0,-.025,z0);dash.parent=g;dash.material=stripe}return g};
@@ -157,8 +162,8 @@ for(let i=0;i<10;i++){const side=i%2?1:-1;scenery.push(addRoadSign(side*(10.8+Ma
 for(let i=0;i<28;i++){for(const side of [-1,1]){const peak=B.MeshBuilder.CreatePolyhedron('distant canyon ridge',{type:1,size:1},scene);peak.position.set(side*(52+Math.random()*48),13+Math.random()*12,35+i*72);peak.scaling.set(24+Math.random()*24,24+Math.random()*34,38+Math.random()*30);peak.rotation.y=Math.random()*1.2;peak.material=mountainMat;scenery.push(peak)}}
 const scrubMat=mat('dry desert scrub','#777044');
 for(let i=0;i<120;i++){const z=12+i*16;for(const side of [-1,1]){const bush=B.MeshBuilder.CreateSphere('desert scrub',{diameter:1,segments:5},scene);bush.scaling.set(1.5+Math.random()*2,.35+Math.random()*.4,1+Math.random()*1.8);bush.position.set(side*(11+Math.random()*32),.15,z+Math.random()*8);bush.material=scrubMat;scenery.push(bush)}}
-for(let i=0;i<5;i++){const rival=createCar('rival '+i,['#e5b33e','#3e8fc5','#45a875','#a66bd0','#d9dce0'][i]);rival.position.set((i%2?1:-1)*(2.5+Math.random()*2),0,25+i*24);rivals.push(rival)}
-peerCar=createCar('friend player','#24a6d8');peerCar.position.set(2,0,0);peerCar.setEnabled(false);
+for(let i=0;i<5;i++){const rival=createCar('rival '+i,['#f2a900','#35a9a0','#d94b32','#a66bd0','#e6e9ed'][i],(i%4)+1);rival.position.set((i%2?1:-1)*(2.5+Math.random()*2),0,25+i*24);rivals.push(rival)}
+peerCar=createCar('friend player','#f05a28',2);peerCar.position.set(2,0,0);peerCar.setEnabled(false);
 const startStripe=B.MeshBuilder.CreateBox('red start line',{width:12.3,height:.045,depth:1.15},scene);startStripe.position.set(0,-.005,12);startStripe.material=mat('red start paint','#e52c27',.45);
 const finishStripe=B.MeshBuilder.CreateBox('finish line base',{width:12.3,height:.05,depth:1.4},scene);finishStripe.position.set(0,-.005,27000);finishStripe.material=mat('finish white','#f5f2e9',.4);
 for(let ix=0;ix<12;ix++)for(let iz=0;iz<2;iz++){const tile=B.MeshBuilder.CreateBox('finish checker',{width:1.025,height:.012,depth:.7},scene);tile.position.set(-5.637+ix*1.025,.03,26999.65+iz*.7);tile.material=mat('checker '+ix+' '+iz,(ix+iz)%2?'#15191c':'#ffffff',.5)}
