@@ -26,7 +26,7 @@
 </head>
 <body>
 <canvas id="renderCanvas"></canvas>
-<div id="hud"><div class="brand">SHOHIN CARS<small id="status">READY · 27 KM RALLY</small></div><div class="stats"><div class="stat"><b id="speed">0</b><span>KM/H</span></div><div class="stat"><b id="place">1/6</b><span>PLACE</span></div><div class="stat"><b id="distanceLeft">27.0</b><span>KM LEFT</span></div><div class="stat"><b id="raceClock">00:00</b><span>TIME</span></div><div class="stat"><b id="damageText">0%</b><span>DAMAGE</span><div id="damageBar"><div id="damageFill"></div></div></div></div></div>
+<div id="hud"><div class="brand">SHOHIN CARS<small id="status">READY · 27 KM RALLY</small></div><div class="stats"><div class="stat"><b id="speed">0</b><span>KM/H</span></div><div class="stat"><b id="coinCount">0</b><span>COINS</span></div><div class="stat"><b id="place">1/6</b><span>PLACE</span></div><div class="stat"><b id="distanceLeft">27.0</b><span>KM LEFT</span></div><div class="stat"><b id="raceClock">00:00</b><span>TIME</span></div><div class="stat"><b id="damageText">0%</b><span>DAMAGE</span><div id="damageBar"><div id="damageFill"></div></div></div></div></div>
 <button id="settingsBtn" aria-label="Настройки">⚙</button><div id="settingsPanel"><div class="panel"><h1>НАСТРОЙКИ</h1><label for="volumeSlider">Звук двигателя: <span id="volumeValue">70%</span></label><input id="volumeSlider" type="range" min="0" max="100" value="70"><label for="musicVolumeSlider">Громкость музыки: <span id="musicVolumeValue">70%</span></label><input id="musicVolumeSlider" type="range" min="0" max="100" value="70"><label>Тип управления</label><div class="modeButtons"><button id="buttonsMode" class="selected">КНОПКИ</button><button id="tiltMode">НАКЛОН ТЕЛЕФОНА</button></div><p id="settingsNote">Кнопочное управление активно.</p><button id="settingsClose" class="secondary">ЗАКРЫТЬ</button></div></div><div id="progress"><div id="fill"></div></div>
 <div id="controls"><div class="group"><button class="ctrl steer-control" id="steerLeft">◀</button><button class="ctrl steer-control" id="right">▶</button></div><div class="group"><button class="ctrl pedal" id="brake">BRAKE</button><button class="ctrl pedal" id="gas">GAS</button></div></div><button class="ctrl" id="nitro">NITRO</button><button class="ctrl" id="drift">DRIFT</button><button id="weather">☀ ПОГОДА</button>
 <div id="message"><div class="panel"><h1>SHOHIN CARS</h1><p>Texas Run · 27 km desert rally<br>Управление: ◀ ▶, GAS, BRAKE и NITRO.<br>Babylon.js · 3D-мир · мобильное управление</p><button id="start">ИГРАТЬ ОДНОМУ</button><button class="secondary" id="createRoomHome">СОЗДАТЬ КОМНАТУ</button><button class="secondary" id="joinRoomHome">ВОЙТИ В КОМНАТУ</button><button class="secondary" id="aiRace">СОРЕВНОВАНИЕ С ИИ</button><button class="secondary" id="openGarage">ГАРАЖ</button><button class="secondary" id="openTuning">ТЮНИНГ</button></div></div>
@@ -259,6 +259,20 @@ const updateEngineAudio=()=>{
 };
 $('start').addEventListener('click',()=>{$('message').style.display='none';startEngineAudio();active=true;raceStartedAt=performance.now();last=performance.now();playerLaneX=0;heading=0;car.position.x=roadCenter(car.position.z);});
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let coinsCollected=0,roadCoins=[];
+const coinGold=mat('roadside repair coin gold','#ffc83d',.2,.78);coinGold.emissiveColor=new B.Color3(.32,.19,.025);
+const coinRim=mat('coin rim gold','#fff0a0',.18,.85);coinRim.emissiveColor=new B.Color3(.2,.13,.015);
+for(let i=0;i<15;i++){
+ const coin=new B.TransformNode('collectible repair coin '+i,scene);
+ const disc=B.MeshBuilder.CreateCylinder('gold road coin',{height:.13,diameter:.82,tessellation:28},scene);
+ disc.rotation.x=Math.PI/2;disc.parent=coin;disc.material=coinGold;
+ const ring=B.MeshBuilder.CreateTorus('coin bright rim',{diameter:.78,thickness:.055,tessellation:24},scene);
+ ring.parent=coin;ring.material=coinRim;
+ const lane=[-3.4,0,3.4][i%3],z=58+i*34;
+ coin.position.set(roadCenter(z)+lane,1.05,z);coin.metadata={lane};
+ roadCoins.push(coin);
+}
+
 engine.runRenderLoop(()=>{const now=performance.now(),dt=Math.min(.04,(now-last)/1000||0);last=now;if(active){
  const max=(boost&&nitro>0?92:76)*(1+engineTuneLevel*.08)*(1-damage*.004);const oldSpeed=speed;speed=clamp(speed+(throttle?(19+engineTuneLevel*2.8)*dt:0)-(braking?43*dt:(!throttle?3.4*dt:0))+(boost&&nitro>0?12*dt:0),0,max);if(boost&&nitro>0)nitro=Math.max(0,nitro-24*dt);else nitro=Math.min(100,nitro+6*dt);
  // Speed-sensitive steering and heading-based movement.
@@ -268,6 +282,23 @@ engine.runRenderLoop(()=>{const now=performance.now(),dt=Math.min(.04,(now-last)
  for(const fw of car.metadata.frontWheels)fw.rotation.y=steer*.34*speedFactor;
  if(weatherOn){for(const d of rainDrops){d.position.y-=dt*22;d.position.z=car.position.z+((d.position.z-car.position.z+dt*18+70)%70)-35;if(d.position.y<0)d.position.y=12+Math.random()*9;d.position.x=car.position.x+(d.position.x-car.position.x)*.995}};
  dustClock+=dt;if(speed>9&&(throttle||drifting)){for(const side of [-.68,.68]){const puff=dustParticles.find(p=>!p.isVisible||p.metadata.life<=0);if(puff&&dustClock>.045){dustClock=0;puff.isVisible=true;puff.metadata.life=.65+Math.random()*.45;puff.position.set(car.position.x+side,0.28,car.position.z-1.55);const size=.28+Math.random()*.42;puff.scaling.set(size,size*.55,size)}}}for(const puff of dustParticles){if(puff.isVisible){puff.metadata.life-=dt;puff.position.y+=dt*(.45+puff.scaling.x*.35);puff.position.x+=dt*(car.position.x-puff.position.x)*.12;puff.position.z-=dt*(2+speed*.035);const k=Math.max(.01,puff.metadata.life);puff.scaling.scaleInPlace(1+dt*.9);if(puff.metadata.life<=0||puff.position.z<car.position.z-13)puff.isVisible=false}}if(drifting){skidTimer+=dt;if(skidTimer>.12){skidTimer=0;for(const side of [-.78,.78]){const mark=B.MeshBuilder.CreateBox('tire skid mark',{width:.12,height:.012,depth:.72},scene);mark.position.set(car.position.x+side, -.015,car.position.z-1.15);mark.rotation.y=heading;mark.material=mat('rubber skid '+now,'#17191a',.98,0);skidMarks.push(mark);if(skidMarks.length>100){const gone=skidMarks.shift();gone.dispose()}}}}
+ // Rotate, collect and recycle gold repair coins along the road.
+ for(const coin of roadCoins){
+  coin.rotation.y+=dt*2.4;coin.position.y=1.05+Math.sin(now*.004+coin.position.z*.03)*.13;
+  const dx=car.position.x-coin.position.x,dz=car.position.z-coin.position.z;
+  if(Math.abs(dz)<2.25&&Math.abs(dx)<2.15){
+   coinsCollected++;damage=Math.max(0,damage-18);
+   $('coinCount').textContent=coinsCollected;
+   $('damageText').textContent=Math.round(damage)+'%';$('damageFill').style.width=damage+'%';
+   coin.position.z=car.position.z+520+Math.random()*260;
+   const lane=[-3.4,0,3.4][Math.floor(Math.random()*3)];
+   coin.metadata.lane=lane;coin.position.x=roadCenter(coin.position.z)+lane;
+   coin.position.y=1.05;
+  }else if(coin.position.z<car.position.z-18){
+   coin.position.z=car.position.z+500+Math.random()*260;
+   coin.position.x=roadCenter(coin.position.z)+coin.metadata.lane;
+  }
+ }
  distance=car.position.z;ground.position.z=car.position.z+180;for(const seg of roadParts){if(seg.position.z+100<car.position.z-25){seg.position.z+=700;seg.position.x=roadCenter(seg.position.z);seg.rotation.y=roadTangent(seg.position.z)}}
  for(let i=0;i<scenery.length;i++){const obj=scenery[i];if(obj.position.z<car.position.z-50){const oldZ=obj.position.z;obj.position.z+=1980;obj.position.x+=roadCenter(obj.position.z)-roadCenter(oldZ)}}
  rivals.forEach((r,i)=>{const gap=r.position.z-car.position.z;const targetLane=(i%2?1:-1)*(2.1+Math.sin(now*.00045+i*1.7)*1.25);r.metadata.laneX+=(targetLane-r.metadata.laneX)*Math.min(1,dt*.65);let aiSpeed=57+i*3.1+Math.sin(now*.0007+i*2)*5;if(gap<13&&gap>-9){r.metadata.laneX+=(r.position.x-car.position.x>0?1:-1)*dt*2.8;aiSpeed-=5}if(gap>95)aiSpeed-=7;if(gap< -28)aiSpeed+=8;r.position.z+=aiSpeed*dt;if(r.position.z<car.position.z-34)r.position.z=car.position.z+65+i*19;r.position.x=roadCenter(r.position.z)+r.metadata.laneX;r.rotation.y=roadTangent(r.position.z)+Math.sin(now*.0006+i)*.035;r.metadata.wheels.forEach(w=>w.rotation.x+=dt*5)});
