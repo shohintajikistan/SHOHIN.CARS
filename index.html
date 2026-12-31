@@ -86,7 +86,7 @@ roadMat.specularColor=new B.Color3(.08,.08,.08);
 const ground=B.MeshBuilder.CreateGround('desert',{width:500,height:500},scene);ground.position.y=-.22;ground.material=sand;
 const createCar=(name,color)=>{
  const root=new B.TransformNode(name,scene);
- const paint=mat(name+' metallic paint',color,.24,.62), trim=mat(name+' black trim','#101519',.48,.18);
+ const paint=mat(name+' metallic paint',color,.13,.82), trim=mat(name+' black trim','#101519',.34,.22);paint.specularColor=new B.Color3(.9,.9,.9);paint.specularPower=96;
  const windowMat=mat(name+' tinted glass','#152c38',.16,.42), chrome=mat(name+' chrome','#c3cbd0',.2,.82);
  const headMat=mat(name+' LED headlights','#fff2cf',.18,.12), tailMat=mat(name+' LED tail lamps','#e32622',.22,.08);
  headMat.emissiveColor=new B.Color3(.9,.78,.52);tailMat.emissiveColor=new B.Color3(.8,.025,.015);
@@ -126,12 +126,17 @@ const createCar=(name,color)=>{
   const pivot=new B.TransformNode(name+' wheel pivot',scene);pivot.position.set(x,.49,z);pivot.parent=root;
   const tire=B.MeshBuilder.CreateCylinder(name+' performance tire',{height:.29,diameter:.84,tessellation:28},scene);tire.rotation.z=Math.PI/2;tire.parent=pivot;tire.material=rubber;
   const rim=B.MeshBuilder.CreateCylinder(name+' alloy rim',{height:.305,diameter:.49,tessellation:24},scene);rim.rotation.z=Math.PI/2;rim.parent=pivot;rim.material=chrome;
-  const center=B.MeshBuilder.CreateCylinder(name+' wheel center',{height:.315,diameter:.19,tessellation:20},scene);center.rotation.z=Math.PI/2;center.parent=pivot;center.material=trim;
+  const disc=B.MeshBuilder.CreateCylinder(name+' ventilated brake disc',{height:.31,diameter:.38,tessellation:28},scene);disc.rotation.z=Math.PI/2;disc.parent=pivot;disc.material=alloy;
+  const center=B.MeshBuilder.CreateCylinder(name+' wheel center',{height:.325,diameter:.17,tessellation:24},scene);center.rotation.z=Math.PI/2;center.parent=pivot;center.material=trim;
+  for(let spoke=0;spoke<5;spoke++){const bar=B.MeshBuilder.CreateBox(name+' forged rim spoke',{width:.035,height:.035,depth:.42},scene);bar.position.x=x*.012;bar.rotation.x=spoke*Math.PI*2/5;bar.parent=pivot;bar.material=chrome}
+  const caliper=B.MeshBuilder.CreateBox(name+' red brake caliper',{width:.09,height:.2,depth:.12},scene);caliper.position.set(x*.17,.12,.12);caliper.parent=pivot;caliper.material=tailMat;
   ws.push(pivot);
  }
  box('rear spoiler',[0,1.55,-1.94],[1.55,.09,.28],trim);
  for(const x of [-.52,.52])box('spoiler support',[x,1.43,-1.88],[.07,.22,.09],chrome);
  box('hood intake',[0,1.145,1.38],[.48,.035,.32],trim);
+ for(const side of [-1,1]){box('front fender flare',[side*.94,.73,1.15],[.16,.22,1.05],paint);box('rear fender flare',[side*.94,.73,-1.22],[.16,.22,1.02],paint);box('door chrome crease',[side*.925,.76,-.35],[.025,.025,.92],chrome);box('hood sculpt line',[side*.39,1.13,1.28],[.025,.025,1.05],chrome);box('quarter panel vent',[side*.91,1.04,-1.25],[.035,.12,.36],trim)}
+ box('front emblem',[0,.89,2.135],[.16,.12,.025],chrome);box('rear emblem',[0,.96,-2.09],[.22,.08,.025],chrome);
  root.position.y=0;root.metadata={wheels:ws};return root
 };
 car=createCar('player','#d94b32');camera.lockedTarget=car;
@@ -182,7 +187,7 @@ $('roomScanAnswer').addEventListener('click',()=>scanQr('answer'));
 $('roomClose').addEventListener('click',()=>{stopScan();$('roomPanel').style.display='none';});
 $('roomStart').addEventListener('click',()=>{if(!peerConnected||peerRole!=='host')return;try{dataChannel.send(JSON.stringify({type:'start'}))}catch(e){}distance=0;speed=0;car.position.set(0,0,0);active=true;last=performance.now();$('message').style.display='none';$('roomPanel').style.display='none';$('status').textContent='DUEL · 27 KM';startEngineAudio()});
 
-let audioCtx=null,engineOsc=null,engineHarmonic=null,engineGain=null,harmonicGain=null,engineFilter=null;
+let audioCtx=null,engineOsc=null,engineHarmonic=null,engineGain=null,harmonicGain=null,engineFilter=null,engineSub=null,subGain=null;
 const startEngineAudio=()=>{
  try{
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
@@ -193,10 +198,10 @@ const startEngineAudio=()=>{
    engineHarmonic=audioCtx.createOscillator();engineHarmonic.type='triangle';
    engineFilter=audioCtx.createBiquadFilter();engineFilter.type='lowpass';engineFilter.frequency.value=420;
    engineGain=audioCtx.createGain();engineGain.gain.value=0;
-   harmonicGain=audioCtx.createGain();harmonicGain.gain.value=.18;
-   engineOsc.connect(engineFilter);engineHarmonic.connect(engineFilter);
-   engineFilter.connect(engineGain);engineGain.connect(audioCtx.destination);
-   engineOsc.start();engineHarmonic.start();
+   harmonicGain=audioCtx.createGain();harmonicGain.gain.value=.12;engineSub=audioCtx.createOscillator();engineSub.type='sine';engineSub.frequency.value=42;subGain=audioCtx.createGain();subGain.gain.value=0;
+   engineOsc.connect(engineFilter);engineHarmonic.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(audioCtx.destination);
+   engineHarmonic.connect(harmonicGain);harmonicGain.connect(audioCtx.destination);engineSub.connect(subGain);subGain.connect(audioCtx.destination);
+   engineOsc.start();engineHarmonic.start();engineSub.start();
   }
   if(audioCtx.state==='suspended')audioCtx.resume();
  }catch(err){console.warn('Engine audio unavailable',err)}
@@ -204,11 +209,7 @@ const startEngineAudio=()=>{
 const updateEngineAudio=()=>{
  if(!audioCtx||!engineOsc)return;
  const running=active?1:0,load=throttle?1:.38;
- const rpm=48+speed*2.25+(throttle?18:0);
- engineOsc.frequency.setTargetAtTime(rpm,audioCtx.currentTime,.08);
- engineHarmonic.frequency.setTargetAtTime(rpm*2.02,audioCtx.currentTime,.08);
- engineFilter.frequency.setTargetAtTime(300+speed*19+(throttle?420:0),audioCtx.currentTime,.1);
- engineGain.gain.setTargetAtTime(running?(.045+Math.min(speed/90,.35)*.11)*load:0,audioCtx.currentTime,.12);
+ const t=audioCtx.currentTime,rpm=58+speed*2.05+(throttle?34:0)+(boost?28:0);engineOsc.frequency.setTargetAtTime(rpm,t,.055);engineHarmonic.frequency.setTargetAtTime(rpm*2.01,t,.07);engineSub.frequency.setTargetAtTime(34+speed*.42,t,.1);engineFilter.frequency.setTargetAtTime(260+speed*23+(throttle?560:0),t,.08);engineGain.gain.setTargetAtTime(running?(.055+Math.min(speed/100,.42)*.16)*load:0,t,.1);harmonicGain.gain.setTargetAtTime(running?.045+Math.min(speed/160,.08):0,t,.12);subGain.gain.setTargetAtTime(running?.035:0,t,.15);
 };
 $('start').addEventListener('click',()=>{$('message').style.display='none';startEngineAudio();active=true;last=performance.now();});
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -220,7 +221,7 @@ engine.runRenderLoop(()=>{const now=performance.now(),dt=Math.min(.04,(now-last)
  for(let i=0;i<scenery.length;i++){const obj=scenery[i];if(obj.position.z<car.position.z-50)obj.position.z+=1980}
  rivals.forEach((r,i)=>{r.position.z+=(54+i*2.2)*dt;if(r.position.z<car.position.z-20)r.position.z=car.position.z+105+i*28;r.metadata.wheels.forEach(w=>w.rotation.x+=dt*5)});
  if(peerConnected&&dataChannel&&dataChannel.readyState==='open'){if(Math.floor(now/50)!==Math.floor((now-dt*1000)/50)){try{dataChannel.send(JSON.stringify({type:'state',x:car.position.x,z:distance,ry:car.rotation.y,rz:car.rotation.z,wheel:car.metadata.wheels[0].rotation.x}))}catch(e){}}}
- if(peerConnected&&peerCar.isEnabled()&&Math.abs(peerCar.position.z-car.position.z)<4.2&&Math.abs(peerCar.position.x-car.position.x)<1.75){const push=car.position.x<=peerCar.position.x?-1:1;car.position.x=clamp(car.position.x+push*7*dt,-5.3,5.3);speed=Math.max(0,speed-9*dt)}
+ const collide=(other)=>{if(!other||other.isEnabled?.()===false)return;const dx=car.position.x-other.position.x,dz=car.position.z-other.position.z,dist=Math.hypot(dx,dz),minDist=2.45;if(dist<minDist){const nx=dist>.001?dx/dist:(car.position.x<=other.position.x?-1:1),nz=dist>.001?dz/dist:0,overlap=minDist-dist;car.position.x=clamp(car.position.x+nx*(overlap*.78+2.4*dt),-5.3,5.3);car.position.z+=nz*overlap*.35;speed=Math.max(0,speed-15*dt-2.5)}};rivals.forEach(collide);if(peerConnected&&peerCar?.isEnabled())collide(peerCar);
  updateEngineAudio();$('speed').textContent=Math.round(speed*3.6);$('distanceLeft').textContent=Math.max(0,27-distance/1000).toFixed(1);$('place').textContent='1/6';$('fill').style.width=Math.min(100,distance/27000*100)+'%';$('status').textContent='RACE LIVE · '+(distance/1000).toFixed(2)+' / 27 KM';
  if(distance>=27000){active=false;if(peerConnected&&dataChannel&&dataChannel.readyState==='open'){try{dataChannel.send(JSON.stringify({type:'finish',winner:true}))}catch(e){}}$('message').style.display='grid';$('message').querySelector('h1').textContent='ФИНИШ!';$('message').querySelector('p').textContent='Ты завершил 27-километровое ралли.';$('start').textContent='ЕЩЁ РАЗ';$('start').onclick=()=>location.reload()}
  }
