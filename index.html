@@ -48,7 +48,8 @@ const webglCanvas=document.createElement('canvas');
 const webglAvailable=!!(window.WebGL2RenderingContext&&webglCanvas.getContext('webgl2'))||!!(window.WebGLRenderingContext&&(webglCanvas.getContext('webgl')||webglCanvas.getContext('experimental-webgl')));
 if(!webglAvailable){window.__show3DError('WebGL недоступен','В этом браузере WebGL выключен или недоступен. Открой игру в Chrome и проверь аппаратное ускорение.');return}
 const B= BABYLON;
-let engine,scene,camera,car, wheels=[], rivals=[], roadParts=[], scenery=[], active=false, distance=0, speed=0, steer=0, throttle=false, braking=false, boost=false, nitro=100, last=0, openWorld=false;\nlet peer=null, dataChannel=null, peerCar=null, peerConnected=false, peerRole='', peerState=null, scanStream=null, scanTimer=0;
+let engine,scene,camera,car, wheels=[], rivals=[], roadParts=[], scenery=[], active=false, distance=0, speed=0, steer=0, throttle=false, braking=false, boost=false, nitro=100, last=0, openWorld=false;
+let peer=null, dataChannel=null, peerCar=null, peerConnected=false, peerRole='', peerState=null, scanStream=null, scanTimer=0;
 const $=id=>document.getElementById(id);
 const noiseTexture=(name,base,spread,repeat)=>{const canvasTex=document.createElement('canvas');canvasTex.width=256;canvasTex.height=256;const ctx=canvasTex.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,256,256);for(let i=0;i<12500;i++){const v=Math.floor(Math.random()*spread),a=.08+Math.random()*.28;ctx.fillStyle='rgba('+v+','+v+','+v+','+a+')';const s=Math.random()*2.4+.4;ctx.fillRect(Math.random()*256,Math.random()*256,s,s)}const t=new B.Texture(canvasTex.toDataURL(),scene,false,true);t.uScale=repeat;t.vScale=repeat;return t};
 const mat=(name,color,rough=.8,metal=0)=>{const m=new B.StandardMaterial(name,scene);m.diffuseColor=B.Color3.FromHexString(color);m.specularColor=new B.Color3(.22,.22,.22);m.roughness=rough;m.metallic=metal;return m};
@@ -92,7 +93,11 @@ for(let i=0;i<10;i++){const side=i%2?1:-1;scenery.push(addRoadSign(side*(10.8+Ma
 for(let i=0;i<28;i++){for(const side of [-1,1]){const peak=B.MeshBuilder.CreatePolyhedron('distant canyon ridge',{type:1,size:1},scene);peak.position.set(side*(52+Math.random()*48),13+Math.random()*12,35+i*72);peak.scaling.set(24+Math.random()*24,24+Math.random()*34,38+Math.random()*30);peak.rotation.y=Math.random()*1.2;peak.material=mountainMat;scenery.push(peak)}}
 const scrubMat=mat('dry desert scrub','#777044');
 for(let i=0;i<120;i++){const z=12+i*16;for(const side of [-1,1]){const bush=B.MeshBuilder.CreateSphere('desert scrub',{diameter:1,segments:5},scene);bush.scaling.set(1.5+Math.random()*2,.35+Math.random()*.4,1+Math.random()*1.8);bush.position.set(side*(11+Math.random()*32),.15,z+Math.random()*8);bush.material=scrubMat;scenery.push(bush)}}
-for(let i=0;i<5;i++){const rival=createCar('rival '+i,['#e5b33e','#3e8fc5','#45a875','#a66bd0','#d9dce0'][i]);rival.position.set((i%2?1:-1)*(2.5+Math.random()*2),0,25+i*24);rivals.push(rival)}\npeerCar=createCar('friend player','#24a6d8');peerCar.position.set(2,0,0);peerCar.setEnabled(false);\nconst startStripe=B.MeshBuilder.CreateBox('red start line',{width:12.3,height:.045,depth:1.15},scene);startStripe.position.set(0,-.005,12);startStripe.material=mat('red start paint','#e52c27',.45);\nconst finishStripe=B.MeshBuilder.CreateBox('finish line base',{width:12.3,height:.05,depth:1.4},scene);finishStripe.position.set(0,-.005,27000);finishStripe.material=mat('finish white','#f5f2e9',.4);\nfor(let ix=0;ix<12;ix++)for(let iz=0;iz<2;iz++){const tile=B.MeshBuilder.CreateBox('finish checker',{width:1.025,height:.012,depth:.7},scene);tile.position.set(-5.637+ix*1.025,.03,26999.65+iz*.7);tile.material=mat('checker '+ix+' '+iz,(ix+iz)%2?'#15191c':'#ffffff',.5)}
+for(let i=0;i<5;i++){const rival=createCar('rival '+i,['#e5b33e','#3e8fc5','#45a875','#a66bd0','#d9dce0'][i]);rival.position.set((i%2?1:-1)*(2.5+Math.random()*2),0,25+i*24);rivals.push(rival)}
+peerCar=createCar('friend player','#24a6d8');peerCar.position.set(2,0,0);peerCar.setEnabled(false);
+const startStripe=B.MeshBuilder.CreateBox('red start line',{width:12.3,height:.045,depth:1.15},scene);startStripe.position.set(0,-.005,12);startStripe.material=mat('red start paint','#e52c27',.45);
+const finishStripe=B.MeshBuilder.CreateBox('finish line base',{width:12.3,height:.05,depth:1.4},scene);finishStripe.position.set(0,-.005,27000);finishStripe.material=mat('finish white','#f5f2e9',.4);
+for(let ix=0;ix<12;ix++)for(let iz=0;iz<2;iz++){const tile=B.MeshBuilder.CreateBox('finish checker',{width:1.025,height:.012,depth:.7},scene);tile.position.set(-5.637+ix*1.025,.03,26999.65+iz*.7);tile.material=mat('checker '+ix+' '+iz,(ix+iz)%2?'#15191c':'#ffffff',.5)}
 const dustMat=new B.StandardMaterial('dust',scene);dustMat.diffuseColor=new B.Color3(.72,.54,.34);dustMat.alpha=.45;
 const bind=(id,fn)=>{const el=$(id);const down=e=>{e.preventDefault();el.classList.add('down');fn(true)};const up=e=>{if(e)e.preventDefault();el.classList.remove('down');fn(false)};el.addEventListener('pointerdown',down);['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,up))};
 bind('steerLeft',v=>steer=v?-1:0);bind('right',v=>steer=v?1:0);bind('gas',v=>throttle=v);bind('brake',v=>braking=v);bind('nitro',v=>boost=v);
@@ -117,7 +122,8 @@ $('roomScanAnswer').addEventListener('click',()=>scanQr('answer'));
 $('roomApply').addEventListener('click',()=>applySignal($('sdpText').value,peerRole==='host'?'answer':'offer'));
 $('roomClose').addEventListener('click',()=>{stopScan();$('roomPanel').style.display='none';});
 $('roomStart').addEventListener('click',()=>{if(!peerConnected)return;const msg={type:'start'};try{dataChannel.send(JSON.stringify(msg))}catch(e){}distance=0;speed=0;car.position.set(0,0,0);active=true;last=performance.now();$('message').style.display='none';$('roomPanel').style.display='none';$('status').textContent='DUEL · 27 KM';startEngineAudio()});
-\nlet audioCtx=null,engineOsc=null,engineHarmonic=null,engineGain=null,harmonicGain=null,engineFilter=null;
+
+let audioCtx=null,engineOsc=null,engineHarmonic=null,engineGain=null,harmonicGain=null,engineFilter=null;
 const startEngineAudio=()=>{
  try{
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
