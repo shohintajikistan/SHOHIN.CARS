@@ -11,6 +11,17 @@
 #controls{position:fixed;z-index:4;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:0;right:0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 13px;pointer-events:none}.group{display:flex;gap:9px;pointer-events:auto}.ctrl{width:60px;height:68px;border:1px solid #ffffff88;border-radius:16px;background:#182832c9;color:#fff;font-size:27px;font-weight:900;touch-action:none;user-select:none;opacity:.58;box-shadow:0 5px 0 #09131a}.pedal{width:60px;height:100px;border-radius:14px;background:linear-gradient(145deg,#aebdc3,#354b55);font-size:11px;letter-spacing:1px}.ctrl.down{opacity:.95;transform:translateY(4px);box-shadow:0 1px 0 #09131a}#nitro{position:fixed;right:15px;bottom:125px;width:68px;height:42px;z-index:4;font-size:11px;color:#ffd27c}
 #error{display:none;position:fixed;z-index:10;inset:0;background:#101820;color:white;padding:28px;place-items:center;text-align:center}
 @media(min-width:800px){.ctrl{width:70px;height:76px}.pedal{height:112px;width:70px}#controls{padding:0 6vw}}
+
+#message .panel{max-height:90dvh;overflow:auto}
+.panel .secondary{margin-top:9px;background:#263b48;color:#fff;border:1px solid #ffffff35}
+#roomPanel{display:none;position:fixed;z-index:9;inset:0;background:#07111af2;padding:16px;place-items:center}
+#roomPanel .panel{max-height:94dvh;overflow:auto}
+#qrBox{display:grid;place-items:center;background:#fff;padding:10px;border-radius:12px;min-height:30px;margin:12px auto;max-width:300px}
+#qrBox canvas,#qrBox img{max-width:100%;height:auto}
+#scanVideo{display:none;width:100%;max-height:32dvh;object-fit:cover;border-radius:12px;background:#000}
+#signalText{font-size:12px;color:#ffd27c;overflow-wrap:anywhere}
+#sdpText{width:100%;min-height:70px;margin:8px 0;background:#0b151c;color:#fff;border:1px solid #ffffff44;border-radius:9px;padding:8px}
+#raceNet{position:fixed;z-index:5;top:82px;left:12px;padding:5px 9px;border-radius:8px;background:#101820c9;font-size:10px;display:none}
 </style>
 </head>
 <body>
@@ -18,13 +29,16 @@
 <div id="hud"><div class="brand">SHOHIN CARS<small id="status">READY · 27 KM RALLY</small></div><div class="stats"><div class="stat"><b id="speed">0</b><span>KM/H</span></div><div class="stat"><b id="place">1/6</b><span>PLACE</span></div><div class="stat"><b id="distanceLeft">27.0</b><span>KM LEFT</span></div></div></div>
 <div id="progress"><div id="fill"></div></div>
 <div id="controls"><div class="group"><button class="ctrl" id="steerLeft">◀</button><button class="ctrl" id="right">▶</button></div><div class="group"><button class="ctrl pedal" id="brake">BRAKE</button><button class="ctrl pedal" id="gas">GAS</button></div></div><button class="ctrl" id="nitro">NITRO</button>
-<div id="message"><div class="panel"><h1>SHOHIN CARS</h1><p>Texas Run · 27 km desert rally<br>Управление: ◀ ▶, GAS, BRAKE и NITRO.<br>Babylon.js · 3D-мир · мобильное управление</p><button id="start">НАЧАТЬ ГОНКУ</button></div></div>
+<div id="message"><div class="panel"><h1>SHOHIN CARS</h1><p>Texas Run · 27 km desert rally<br>Управление: ◀ ▶, GAS, BRAKE и NITRO.<br>Babylon.js · 3D-мир · мобильное управление</p><button id="start">ОДИНОЧНАЯ ГОНКА</button><button class="secondary" id="multiOpen">ИГРАТЬ С ДРУГОМ</button></div></div>
+<div id="raceNet">СЕТЬ: НЕ ПОДКЛЮЧЕНА</div>
+<div id="roomPanel"><div class="panel"><h1>ГОНКА 1 НА 1</h1><p id="roomHelp">Подключите оба телефона к одной точке доступа Wi-Fi.</p><div id="qrBox"></div><video id="scanVideo" playsinline></video><p id="signalText">Выберите создание комнаты или подключение.</p><textarea id="sdpText" placeholder="Если QR не читается, сюда можно вставить код подключения." spellcheck="false"></textarea><button id="roomCreate">СОЗДАТЬ КОМНАТУ</button><button class="secondary" id="roomJoin">СКАНИРОВАТЬ QR ДРУГА</button><button class="secondary" id="roomScanAnswer" style="display:none">СКАНИРОВАТЬ ОТВЕТ ДРУГА</button><button class="secondary" id="roomStart" style="display:none">НАЧАТЬ СОВМЕСТНУЮ ГОНКУ</button><button class="secondary" id="roomApply">ПРИМЕНИТЬ ВСТАВЛЕННЫЙ КОД</button><button class="secondary" id="roomClose">ЗАКРЫТЬ</button></div></div>
 <div id="error"><div><h2 id="errorTitle">Не удалось запустить 3D-графику</h2><p id="errorDetail">Проверяем причину…</p></div></div>
 <script>
 window.__show3DError=(title,detail)=>{const box=document.getElementById('error');box.style.display='grid';document.getElementById('errorTitle').textContent=title;document.getElementById('errorDetail').textContent=detail;};
 window.addEventListener('error',e=>{if(e.message)window.__show3DError('Ошибка JavaScript',e.message+' · '+(e.filename||'')+':'+(e.lineno||''));});
 window.addEventListener('unhandledrejection',e=>window.__show3DError('Ошибка запуска',String(e.reason&&e.reason.message||e.reason)));
 </script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.babylonjs.com/babylon.js" onerror="window.__show3DError('Не загрузилась библиотека Babylon.js','Браузер не смог скачать 3D-библиотеку с cdn.babylonjs.com. Проверь интернет или открой страницу в Chrome.')"></script>
 <script>
 (()=>{
@@ -34,7 +48,7 @@ const webglCanvas=document.createElement('canvas');
 const webglAvailable=!!(window.WebGL2RenderingContext&&webglCanvas.getContext('webgl2'))||!!(window.WebGLRenderingContext&&(webglCanvas.getContext('webgl')||webglCanvas.getContext('experimental-webgl')));
 if(!webglAvailable){window.__show3DError('WebGL недоступен','В этом браузере WebGL выключен или недоступен. Открой игру в Chrome и проверь аппаратное ускорение.');return}
 const B= BABYLON;
-let engine,scene,camera,car, wheels=[], rivals=[], roadParts=[], scenery=[], active=false, distance=0, speed=0, steer=0, throttle=false, braking=false, boost=false, nitro=100, last=0, openWorld=false;
+let engine,scene,camera,car, wheels=[], rivals=[], roadParts=[], scenery=[], active=false, distance=0, speed=0, steer=0, throttle=false, braking=false, boost=false, nitro=100, last=0, openWorld=false;\nlet peer=null, dataChannel=null, peerCar=null, peerConnected=false, peerRole='', peerState=null, scanStream=null, scanTimer=0;
 const $=id=>document.getElementById(id);
 const noiseTexture=(name,base,spread,repeat)=>{const canvasTex=document.createElement('canvas');canvasTex.width=256;canvasTex.height=256;const ctx=canvasTex.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,256,256);for(let i=0;i<12500;i++){const v=Math.floor(Math.random()*spread),a=.08+Math.random()*.28;ctx.fillStyle='rgba('+v+','+v+','+v+','+a+')';const s=Math.random()*2.4+.4;ctx.fillRect(Math.random()*256,Math.random()*256,s,s)}const t=new B.Texture(canvasTex.toDataURL(),scene,false,true);t.uScale=repeat;t.vScale=repeat;return t};
 const mat=(name,color,rough=.8,metal=0)=>{const m=new B.StandardMaterial(name,scene);m.diffuseColor=B.Color3.FromHexString(color);m.specularColor=new B.Color3(.22,.22,.22);m.roughness=rough;m.metallic=metal;return m};
@@ -78,13 +92,32 @@ for(let i=0;i<10;i++){const side=i%2?1:-1;scenery.push(addRoadSign(side*(10.8+Ma
 for(let i=0;i<28;i++){for(const side of [-1,1]){const peak=B.MeshBuilder.CreatePolyhedron('distant canyon ridge',{type:1,size:1},scene);peak.position.set(side*(52+Math.random()*48),13+Math.random()*12,35+i*72);peak.scaling.set(24+Math.random()*24,24+Math.random()*34,38+Math.random()*30);peak.rotation.y=Math.random()*1.2;peak.material=mountainMat;scenery.push(peak)}}
 const scrubMat=mat('dry desert scrub','#777044');
 for(let i=0;i<120;i++){const z=12+i*16;for(const side of [-1,1]){const bush=B.MeshBuilder.CreateSphere('desert scrub',{diameter:1,segments:5},scene);bush.scaling.set(1.5+Math.random()*2,.35+Math.random()*.4,1+Math.random()*1.8);bush.position.set(side*(11+Math.random()*32),.15,z+Math.random()*8);bush.material=scrubMat;scenery.push(bush)}}
-for(let i=0;i<5;i++){const rival=createCar('rival '+i,['#e5b33e','#3e8fc5','#45a875','#a66bd0','#d9dce0'][i]);rival.position.set((i%2?1:-1)*(2.5+Math.random()*2),0,25+i*24);rivals.push(rival)}
+for(let i=0;i<5;i++){const rival=createCar('rival '+i,['#e5b33e','#3e8fc5','#45a875','#a66bd0','#d9dce0'][i]);rival.position.set((i%2?1:-1)*(2.5+Math.random()*2),0,25+i*24);rivals.push(rival)}\npeerCar=createCar('friend player','#24a6d8');peerCar.position.set(2,0,0);peerCar.setEnabled(false);\nconst startStripe=B.MeshBuilder.CreateBox('red start line',{width:12.3,height:.045,depth:1.15},scene);startStripe.position.set(0,-.005,12);startStripe.material=mat('red start paint','#e52c27',.45);\nconst finishStripe=B.MeshBuilder.CreateBox('finish line base',{width:12.3,height:.05,depth:1.4},scene);finishStripe.position.set(0,-.005,27000);finishStripe.material=mat('finish white','#f5f2e9',.4);\nfor(let ix=0;ix<12;ix++)for(let iz=0;iz<2;iz++){const tile=B.MeshBuilder.CreateBox('finish checker',{width:1.025,height:.012,depth:.7},scene);tile.position.set(-5.637+ix*1.025,.03,26999.65+iz*.7);tile.material=mat('checker '+ix+' '+iz,(ix+iz)%2?'#15191c':'#ffffff',.5)}
 const dustMat=new B.StandardMaterial('dust',scene);dustMat.diffuseColor=new B.Color3(.72,.54,.34);dustMat.alpha=.45;
 const bind=(id,fn)=>{const el=$(id);const down=e=>{e.preventDefault();el.classList.add('down');fn(true)};const up=e=>{if(e)e.preventDefault();el.classList.remove('down');fn(false)};el.addEventListener('pointerdown',down);['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,up))};
 bind('steerLeft',v=>steer=v?-1:0);bind('right',v=>steer=v?1:0);bind('gas',v=>throttle=v);bind('brake',v=>braking=v);bind('nitro',v=>boost=v);
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')steer=-1;if(e.key==='ArrowRight'||e.key==='d')steer=1;if(e.key==='ArrowUp'||e.key==='w')throttle=true;if(e.key==='ArrowDown'||e.key==='s')braking=true;if(e.key===' ')boost=true});
 addEventListener('keyup',e=>{if(['ArrowLeft','a','ArrowRight','d'].includes(e.key))steer=0;if(['ArrowUp','w'].includes(e.key))throttle=false;if(['ArrowDown','s'].includes(e.key))braking=false;if(e.key===' ')boost=false});
-let audioCtx=null,engineOsc=null,engineHarmonic=null,engineGain=null,harmonicGain=null,engineFilter=null;
+
+const netText=(s)=>{$('signalText').textContent=s;$('raceNet').textContent='СЕТЬ: '+s.toUpperCase()};
+const showRoom=()=>{$('roomPanel').style.display='grid';$('qrBox').innerHTML='';$('scanVideo').style.display='none';$('sdpText').value='';$('roomScanAnswer').style.display='none';$('roomStart').style.display='none';};
+const waitIce=pc=>new Promise(resolve=>{if(pc.iceGatheringState==='complete')return resolve();const done=()=>{if(pc.iceGatheringState==='complete'){pc.removeEventListener('icegatheringstatechange',done);resolve()}};pc.addEventListener('icegatheringstatechange',done);setTimeout(resolve,12000)});
+const qrShow=value=>{ $('qrBox').innerHTML=''; if(window.QRCode){try{new QRCode($('qrBox'),{text:value,width:270,height:270,correctLevel:QRCode.CorrectLevel.L})}catch(e){netText('QR слишком большой — используйте копирование кода')}} $('sdpText').value=value; };
+const stopScan=()=>{if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}$('scanVideo').pause();$('scanVideo').srcObject=null;$('scanVideo').style.display='none';};
+const scanQr=async role=>{peerRole=role;try{if(!('BarcodeDetector'in window))throw new Error('Сканер QR не поддерживается. Вставьте код вручную.');const detector=new BarcodeDetector({formats:['qr_code']});scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const video=$('scanVideo');video.srcObject=scanStream;video.style.display='block';await video.play();netText('Наведите камеру на QR-код');const tick=async()=>{if(!scanStream)return;try{const codes=await detector.detect(video);if(codes.length){stopScan();$('sdpText').value=codes[0].rawValue;await applySignal(codes[0].rawValue,role);return}}catch(e){}scanTimer=requestAnimationFrame(tick)};tick()}catch(e){netText(e.message||'Не удалось открыть камеру — вставьте код вручную')}};
+const makePeer=()=>{if(peer)peer.close();peer=new RTCPeerConnection({iceServers:[]});peer.ondatachannel=e=>{dataChannel=e.channel;wireChannel()};peer.onconnectionstatechange=()=>{if(peer.connectionState==='connected'){peerConnected=true;peerCar.setEnabled(true);$('raceNet').style.display='block';netText('друг подключён');$('roomStart').style.display='block'}else if(['failed','disconnected','closed'].includes(peer.connectionState)){peerConnected=false;peerCar.setEnabled(false);netText('соединение потеряно')}};return peer};
+const wireChannel=()=>{dataChannel.onopen=()=>{peerConnected=true;peerCar.setEnabled(true);$('raceNet').style.display='block';netText('друг подключён');$('roomStart').style.display='block'};dataChannel.onclose=()=>{peerConnected=false;peerCar.setEnabled(false);netText('соединение закрыто')};dataChannel.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.type==='state'){peerState=m;peerCar.position.set(m.x,0,m.z);peerCar.rotation.y=m.ry||0;peerCar.rotation.z=m.rz||0;peerCar.metadata.wheels.forEach(w=>w.rotation.x=m.wheel||0)}if(m.type==='start'){distance=0;speed=0;car.position.set(0,0,0);active=true;last=performance.now();$('message').style.display='none';startEngineAudio();$('status').textContent='DUEL · 27 KM'}if(m.type==='finish')netText(m.winner?'друг финишировал первым':'друг финишировал')}}catch(err){}}};
+const sendSignal=async description=>{await peer.setLocalDescription(description);netText('собираем локальное соединение…');await waitIce(peer);const payload=JSON.stringify({type:peerRole==='host'?'offer':'answer',sdp:peer.localDescription.sdp});qrShow(payload);netText(peerRole==='host'?'покажи QR другу для сканирования':'покажи QR хозяину комнаты')};
+const createRoom=async()=>{try{showRoom();peerRole='host';makePeer();dataChannel=peer.createDataChannel('shohin-race',{ordered:true});wireChannel();const offer=await peer.createOffer();await sendSignal(offer);$('roomScanAnswer').style.display='block';$('roomHelp').textContent='Друг должен отсканировать этот QR. Затем отсканируй QR-ответ друга.'}catch(e){netText('ошибка создания: '+e.message)}};
+const applySignal=async(raw,role)=>{try{const data=JSON.parse(raw.trim());if(role==='offer'&&data.type==='offer'){peerRole='guest';makePeer();await peer.setRemoteDescription({type:'offer',sdp:data.sdp});const answer=await peer.createAnswer();await sendSignal(answer);$('roomHelp').textContent='Покажи этот QR хозяину комнаты, чтобы он отсканировал ответ.'}else if(role==='answer'&&data.type==='answer'&&peer){await peer.setRemoteDescription({type:'answer',sdp:data.sdp});netText('ответ принят, соединяем телефоны…')}else throw new Error('Неверный QR-код для этого шага')}catch(e){netText('не удалось прочитать код: '+e.message)}};
+$('multiOpen').addEventListener('click',showRoom);
+$('roomCreate').addEventListener('click',createRoom);
+$('roomJoin').addEventListener('click',()=>scanQr('offer'));
+$('roomScanAnswer').addEventListener('click',()=>scanQr('answer'));
+$('roomApply').addEventListener('click',()=>applySignal($('sdpText').value,peerRole==='host'?'answer':'offer'));
+$('roomClose').addEventListener('click',()=>{stopScan();$('roomPanel').style.display='none';});
+$('roomStart').addEventListener('click',()=>{if(!peerConnected)return;const msg={type:'start'};try{dataChannel.send(JSON.stringify(msg))}catch(e){}distance=0;speed=0;car.position.set(0,0,0);active=true;last=performance.now();$('message').style.display='none';$('roomPanel').style.display='none';$('status').textContent='DUEL · 27 KM';startEngineAudio()});
+\nlet audioCtx=null,engineOsc=null,engineHarmonic=null,engineGain=null,harmonicGain=null,engineFilter=null;
 const startEngineAudio=()=>{
  try{
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
@@ -121,8 +154,10 @@ engine.runRenderLoop(()=>{const now=performance.now(),dt=Math.min(.04,(now-last)
  distance=car.position.z;ground.position.z=car.position.z+180;for(const seg of roadParts){if(seg.position.z+100<car.position.z-25)seg.position.z+=700}
  for(let i=0;i<scenery.length;i++){const obj=scenery[i];if(obj.position.z<car.position.z-50)obj.position.z+=1980}
  rivals.forEach((r,i)=>{r.position.z+=(54+i*2.2)*dt;if(r.position.z<car.position.z-20)r.position.z=car.position.z+105+i*28;r.metadata.wheels.forEach(w=>w.rotation.x+=dt*5)});
+ if(peerConnected&&dataChannel&&dataChannel.readyState==='open'){if(Math.floor(now/50)!==Math.floor((now-dt*1000)/50)){try{dataChannel.send(JSON.stringify({type:'state',x:car.position.x,z:distance,ry:car.rotation.y,rz:car.rotation.z,wheel:car.metadata.wheels[0].rotation.x}))}catch(e){}}}
+ if(peerConnected&&peerCar.isEnabled()&&Math.abs(peerCar.position.z-car.position.z)<4.2&&Math.abs(peerCar.position.x-car.position.x)<1.75){const push=car.position.x<=peerCar.position.x?-1:1;car.position.x=clamp(car.position.x+push*7*dt,-5.3,5.3);speed=Math.max(0,speed-9*dt)}
  updateEngineAudio();$('speed').textContent=Math.round(speed*3.6);$('distanceLeft').textContent=Math.max(0,27-distance/1000).toFixed(1);$('place').textContent='1/6';$('fill').style.width=Math.min(100,distance/27000*100)+'%';$('status').textContent='RACE LIVE · '+(distance/1000).toFixed(2)+' / 27 KM';
- if(distance>=27000){active=false;$('message').style.display='grid';$('message').querySelector('h1').textContent='ФИНИШ!';$('message').querySelector('p').textContent='Ты завершил 27-километровое ралли.';$('start').textContent='ЕЩЁ РАЗ';$('start').onclick=()=>location.reload()}
+ if(distance>=27000){active=false;if(peerConnected&&dataChannel&&dataChannel.readyState==='open'){try{dataChannel.send(JSON.stringify({type:'finish',winner:true}))}catch(e){}}$('message').style.display='grid';$('message').querySelector('h1').textContent='ФИНИШ!';$('message').querySelector('p').textContent='Ты завершил 27-километровое ралли.';$('start').textContent='ЕЩЁ РАЗ';$('start').onclick=()=>location.reload()}
  }
  scene.render();
 });
