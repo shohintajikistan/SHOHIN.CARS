@@ -195,7 +195,7 @@ $('roomScanAnswer').addEventListener('click',()=>scanQr('answer'));
 $('roomClose').addEventListener('click',()=>{stopScan();$('roomPanel').style.display='none';});
 $('roomStart').addEventListener('click',()=>{if(!peerConnected||peerRole!=='host')return;try{dataChannel.send(JSON.stringify({type:'start'}))}catch(e){}distance=0;speed=0;playerLaneX=0;heading=0;car.position.set(roadCenter(0),0,0);active=true;last=performance.now();$('message').style.display='none';$('roomPanel').style.display='none';$('status').textContent='DUEL · 27 KM';startEngineAudio()});
 
-let audioCtx=null,engineOsc=null,engineHarmonic=null,engineGain=null,harmonicGain=null,engineFilter=null,engineSub=null,subGain=null;let pirateMusicGain=null,engineBusGain=null,musicBusGain=null;let engineVolume=.7,musicVolume=.7;
+let audioCtx=null,engineOsc=null,engineHarmonic=null,engineGain=null,harmonicGain=null,engineFilter=null,engineSub=null,subGain=null,engineNoise=null,noiseFilter=null,noiseGain=null;let pirateMusicGain=null,engineBusGain=null,musicBusGain=null;let engineVolume=.7,musicVolume=.7;
 for(let i=0;i<85;i++){const drop=B.MeshBuilder.CreateBox('rain streak '+i,{width:.018,height:.42,depth:.018},scene);drop.position.set((Math.random()-.5)*38,3+Math.random()*18,(Math.random()-.5)*55);drop.rotation.x=.18;drop.material=mat('rain material '+i,'#a9c6d8',.25,.15);drop.isVisible=false;rainDrops.push(drop)}
 const tuneInfo=()=>{ $('engineTuneInfo').textContent='Уровень '+engineTuneLevel+'/3 · макс. скорость +'+(engineTuneLevel*8)+'%';$('tireTuneInfo').textContent='Уровень '+tireTuneLevel+'/3 · сцепление +'+(tireTuneLevel*12)+'%';$('suspTuneInfo').textContent='Уровень '+suspTuneLevel+'/3 · устойчивость +'+(suspTuneLevel*10)+'%';$('engineTune').disabled=engineTuneLevel>=3;$('tireTune').disabled=tireTuneLevel>=3;$('suspTune').disabled=suspTuneLevel>=3;$('tuningSummary').textContent='Улучшения активны: двигатель '+engineTuneLevel+', шины '+tireTuneLevel+', подвеска '+suspTuneLevel+'.'};$('openTuning').addEventListener('click',()=>{$('tuningPanel').style.display='grid';tuneInfo()});$('tuningClose').addEventListener('click',()=>{$('tuningPanel').style.display='none'});$('engineTune').addEventListener('click',()=>{engineTuneLevel=Math.min(3,engineTuneLevel+1);tuneInfo()});$('tireTune').addEventListener('click',()=>{tireTuneLevel=Math.min(3,tireTuneLevel+1);tuneInfo()});$('suspTune').addEventListener('click',()=>{suspTuneLevel=Math.min(3,suspTuneLevel+1);tuneInfo()});
 const changeGarage=(color,variant)=>{const old=car,pos=old.position.clone(),rot=old.rotation.clone();carColor=color??carColor;carVariant=variant??carVariant;const fresh=createCar('player garage',carColor,carVariant);fresh.position.copyFrom(pos);fresh.rotation.copyFrom(rot);camera.lockedTarget=fresh;old.dispose();car=fresh;$('garageInfo').textContent='Машина обновлена · повреждения: '+Math.round(damage)+'%';};
@@ -208,13 +208,19 @@ const startEngineAudio=()=>{
   if(!audioCtx){
    audioCtx=new AudioContextClass();masterGain=audioCtx.createGain();masterGain.gain.value=1;masterGain.connect(audioCtx.destination);engineBusGain=audioCtx.createGain();engineBusGain.gain.value=engineVolume;engineBusGain.connect(masterGain);musicBusGain=audioCtx.createGain();musicBusGain.gain.value=musicVolume;musicBusGain.connect(masterGain);
    engineOsc=audioCtx.createOscillator();engineOsc.type='sawtooth';
-   engineHarmonic=audioCtx.createOscillator();engineHarmonic.type='triangle';
-   engineFilter=audioCtx.createBiquadFilter();engineFilter.type='lowpass';engineFilter.frequency.value=420;
+   engineHarmonic=audioCtx.createOscillator();engineHarmonic.type='square';
+   engineFilter=audioCtx.createBiquadFilter();engineFilter.type='lowpass';engineFilter.frequency.value=520;engineFilter.Q.value=.8;
    engineGain=audioCtx.createGain();engineGain.gain.value=0;
-   harmonicGain=audioCtx.createGain();harmonicGain.gain.value=.12;engineSub=audioCtx.createOscillator();engineSub.type='sine';engineSub.frequency.value=42;subGain=audioCtx.createGain();subGain.gain.value=0;
+   harmonicGain=audioCtx.createGain();harmonicGain.gain.value=0;
+   engineSub=audioCtx.createOscillator();engineSub.type='sine';engineSub.frequency.value=34;subGain=audioCtx.createGain();subGain.gain.value=0;
+   const noiseBuffer=audioCtx.createBuffer(1,audioCtx.sampleRate*2,audioCtx.sampleRate),noiseData=noiseBuffer.getChannelData(0);for(let i=0;i<noiseData.length;i++)noiseData[i]=(Math.random()*2-1)*.42;
+   engineNoise=audioCtx.createBufferSource();engineNoise.buffer=noiseBuffer;engineNoise.loop=true;
+   noiseFilter=audioCtx.createBiquadFilter();noiseFilter.type='bandpass';noiseFilter.frequency.value=1050;noiseFilter.Q.value=.65;
+   noiseGain=audioCtx.createGain();noiseGain.gain.value=0;
    engineOsc.connect(engineFilter);engineHarmonic.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(engineBusGain);
-   engineHarmonic.connect(harmonicGain);harmonicGain.connect(engineBusGain);engineSub.connect(subGain);subGain.connect(engineBusGain);
-   engineOsc.start();engineHarmonic.start();engineSub.start();
+   engineSub.connect(subGain);subGain.connect(engineBusGain);
+   engineNoise.connect(noiseFilter);noiseFilter.connect(noiseGain);noiseGain.connect(engineBusGain);
+   engineOsc.start();engineHarmonic.start();engineSub.start();engineNoise.start();
   }
   if(audioCtx.state==='suspended')audioCtx.resume();startAdventureMusic();
  }catch(err){console.warn('Engine audio unavailable',err)}
@@ -254,8 +260,16 @@ const startAdventureMusic=()=>{
 };
 const updateEngineAudio=()=>{
  if(!audioCtx||!engineOsc)return;
- const running=active?1:0,load=throttle?1:.38;
- const t=audioCtx.currentTime,rpm=58+speed*2.05+(throttle?34:0)+(boost?28:0);engineOsc.frequency.setTargetAtTime(rpm,t,.055);engineHarmonic.frequency.setTargetAtTime(rpm*2.01,t,.07);engineSub.frequency.setTargetAtTime(34+speed*.42,t,.1);engineFilter.frequency.setTargetAtTime(260+speed*23+(throttle?560:0),t,.08);engineGain.gain.setTargetAtTime(running?(.055+Math.min(speed/100,.42)*.16)*load:0,t,.1);harmonicGain.gain.setTargetAtTime(running?.045+Math.min(speed/160,.08):0,t,.12);subGain.gain.setTargetAtTime(running?.035:0,t,.15);
+ const running=active?1:0,load=throttle?1:.42;
+ const t=audioCtx.currentTime,rpm=34+speed*.48+(throttle?13:0)+(boost?17:0);
+ engineOsc.frequency.setTargetAtTime(rpm,t,.085);engineHarmonic.frequency.setTargetAtTime(rpm*2.02,t,.09);
+ engineSub.frequency.setTargetAtTime(27+speed*.2,t,.12);
+ engineFilter.frequency.setTargetAtTime(430+speed*5.2+(throttle?420:0)+(boost?260:0),t,.12);
+ noiseFilter.frequency.setTargetAtTime(760+speed*5+(throttle?620:0),t,.14);
+ engineGain.gain.setTargetAtTime(running?(.105+Math.min(speed/150,.55)*.15)*load:0,t,.12);
+ harmonicGain.gain.setTargetAtTime(running?(.018+Math.min(speed/180,.09))*load:0,t,.13);
+ subGain.gain.setTargetAtTime(running?.055:0,t,.16);
+ noiseGain.gain.setTargetAtTime(running?(.002+Math.min(speed/180,.012)+(throttle?.018:.004)+(boost?.012:0)):0,t,.11);
 };
 $('start').addEventListener('click',()=>{$('message').style.display='none';startEngineAudio();active=true;raceStartedAt=performance.now();last=performance.now();playerLaneX=0;heading=0;car.position.x=roadCenter(car.position.z);});
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
