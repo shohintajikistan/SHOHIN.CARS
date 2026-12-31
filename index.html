@@ -38,6 +38,18 @@ window.__show3DError=(title,detail)=>{const box=document.getElementById('error')
 window.addEventListener('error',e=>{if(e.message)window.__show3DError('Ошибка JavaScript',e.message+' · '+(e.filename||'')+':'+(e.lineno||''));});
 window.addEventListener('unhandledrejection',e=>window.__show3DError('Ошибка запуска',String(e.reason&&e.reason.message||e.reason)));
 </script>
+<script>
+/* Keep the multiplayer panel button responsive even if 3D initialization fails later. */
+document.getElementById('multiOpen').addEventListener('click',()=>{
+  const panel=document.getElementById('roomPanel');
+  panel.style.display='grid';
+  document.getElementById('qrBox').innerHTML='';
+  document.getElementById('scanVideo').style.display='none';
+  document.getElementById('sdpText').value='';
+  document.getElementById('roomScanAnswer').style.display='none';
+  document.getElementById('roomStart').style.display='none';
+});
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.babylonjs.com/babylon.js" onerror="window.__show3DError('Не загрузилась библиотека Babylon.js','Браузер не смог скачать 3D-библиотеку с cdn.babylonjs.com. Проверь интернет или открой страницу в Chrome.')"></script>
 <script>
@@ -115,7 +127,7 @@ const wireChannel=()=>{dataChannel.onopen=()=>{peerConnected=true;peerCar.setEna
 const sendSignal=async description=>{await peer.setLocalDescription(description);netText('собираем локальное соединение…');await waitIce(peer);const payload=JSON.stringify({type:peerRole==='host'?'offer':'answer',sdp:peer.localDescription.sdp});qrShow(payload);netText(peerRole==='host'?'покажи QR другу для сканирования':'покажи QR хозяину комнаты')};
 const createRoom=async()=>{try{showRoom();peerRole='host';makePeer();dataChannel=peer.createDataChannel('shohin-race',{ordered:true});wireChannel();const offer=await peer.createOffer();await sendSignal(offer);$('roomScanAnswer').style.display='block';$('roomHelp').textContent='Друг должен отсканировать этот QR. Затем отсканируй QR-ответ друга.'}catch(e){netText('ошибка создания: '+e.message)}};
 const applySignal=async(raw,role)=>{try{const data=JSON.parse(raw.trim());if(role==='offer'&&data.type==='offer'){peerRole='guest';makePeer();await peer.setRemoteDescription({type:'offer',sdp:data.sdp});const answer=await peer.createAnswer();await sendSignal(answer);$('roomHelp').textContent='Покажи этот QR хозяину комнаты, чтобы он отсканировал ответ.'}else if(role==='answer'&&data.type==='answer'&&peer){await peer.setRemoteDescription({type:'answer',sdp:data.sdp});netText('ответ принят, соединяем телефоны…')}else throw new Error('Неверный QR-код для этого шага')}catch(e){netText('не удалось прочитать код: '+e.message)}};
-$('multiOpen').addEventListener('click',showRoom);
+/* Multiplayer panel click is registered before 3D initialization above. */
 $('roomCreate').addEventListener('click',createRoom);
 $('roomJoin').addEventListener('click',()=>scanQr('offer'));
 $('roomScanAnswer').addEventListener('click',()=>scanQr('answer'));
