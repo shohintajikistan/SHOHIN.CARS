@@ -219,7 +219,39 @@ const startEngineAudio=()=>{
   if(audioCtx.state==='suspended')audioCtx.resume();startAdventureMusic();
  }catch(err){console.warn('Engine audio unavailable',err)}
 };
-const startAdventureMusic=()=>{if(!audioCtx||musicEnabled)return;musicEnabled=true;pirateMusicGain=audioCtx.createGain();pirateMusicGain.gain.value=.72;pirateMusicGain.connect(musicBusGain);const notes=[392,440,523.25,659.25,587.33,523.25,440,392,329.63,392,440,493.88,523.25,440,392,293.66];let idx=0;const play=()=>{if(!musicEnabled||!audioCtx)return;const t=audioCtx.currentTime,n=notes[idx++%notes.length];const osc=audioCtx.createOscillator(),g=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();osc.type='triangle';osc.frequency.value=n;filter.type='lowpass';filter.frequency.value=1500;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.075,t+.035);g.gain.exponentialRampToValueAtTime(.0001,t+.34);osc.connect(filter);filter.connect(g);g.connect(pirateMusicGain);osc.start(t);osc.stop(t+.36);const bass=audioCtx.createOscillator(),bg=audioCtx.createGain();bass.type='sine';bass.frequency.value=n/2;bg.gain.setValueAtTime(.0001,t);bg.gain.exponentialRampToValueAtTime(.035,t+.025);bg.gain.exponentialRampToValueAtTime(.0001,t+.28);bass.connect(bg);bg.connect(pirateMusicGain);bass.start(t);bass.stop(t+.3);musicTimer=setTimeout(play,360)};play()};
+const startAdventureMusic=()=>{
+ if(!audioCtx||musicEnabled)return;
+ musicEnabled=true;pirateMusicGain=audioCtx.createGain();pirateMusicGain.gain.value=.82;pirateMusicGain.connect(musicBusGain);
+ // Original cinematic pirate-adventure score: strings, brass, low drums and bright melody.
+ const beat=315,melody=[392,523.25,587.33,659.25,783.99,659.25,587.33,523.25,440,523.25,587.33,698.46,659.25,587.33,523.25,392,349.23,440,523.25,587.33,698.46,659.25,587.33,440,392,493.88,587.33,659.25,783.99,698.46,659.25,523.25];
+ const chords=[[196,246.94,293.66],[174.61,220,261.63],[146.83,196,246.94],[164.81,220,261.63]];
+ let step=0;
+ const tone=(freq,type,vol,dur,when,filterHz=2400,detune=0)=>{
+  const o=audioCtx.createOscillator(),f=audioCtx.createBiquadFilter(),g=audioCtx.createGain();
+  o.type=type;o.frequency.setValueAtTime(freq,when);o.detune.value=detune;f.type='lowpass';f.frequency.value=filterHz;
+  g.gain.setValueAtTime(.0001,when);g.gain.exponentialRampToValueAtTime(Math.max(.001,vol),when+.045);g.gain.setValueAtTime(Math.max(.001,vol),when+Math.max(.06,dur*.68));g.gain.exponentialRampToValueAtTime(.0001,when+dur);
+  o.connect(f);f.connect(g);g.connect(pirateMusicGain);o.start(when);o.stop(when+dur+.03);
+ };
+ const drum=(when,low=false)=>{
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.setValueAtTime(low?105:175,when);o.frequency.exponentialRampToValueAtTime(low?42:65,when+.19);
+  g.gain.setValueAtTime(.0001,when);g.gain.exponentialRampToValueAtTime(low?.19:.075,when+.012);g.gain.exponentialRampToValueAtTime(.0001,when+.28);o.connect(g);g.connect(pirateMusicGain);o.start(when);o.stop(when+.3);
+ };
+ const play=()=>{
+  if(!musicEnabled||!audioCtx)return;
+  const t=audioCtx.currentTime+.025,n=melody[step%melody.length],bar=Math.floor(step/8)%4;
+  // Sweeping violin-like lead and a soft octave string layer.
+  tone(n,'sawtooth',.048,.285,t,2100,-7);tone(n*2,'triangle',.018,.25,t,3200,5);
+  if(step%2===0){tone(n*.5,'sawtooth',.025,.58,t,1050,-9);tone(n*.5,'sawtooth',.025,.58,t,1050,9)}
+  // Warm sustained string chords, renewed every four eighth notes.
+  if(step%8===0){const chord=chords[bar];chord.forEach((f,i)=>{tone(f,'sawtooth',.026,2.35,t,850,i*4-4);tone(f*2,'triangle',.012,2.2,t,1450,i*3)})}
+  // Bold brass-like accents on the downbeat and response.
+  if(step%4===0){tone(n*.5,'sawtooth',.052,.48,t,620,-3);tone(n*.75,'sawtooth',.032,.43,t,780,4)}
+  if(step%4===0)drum(t,true);else if(step%4===2)drum(t,false);
+  if(step%8===6){tone(1568,'triangle',.012,.42,t,5000);tone(2093,'triangle',.008,.34,t+.035,5200)}
+  step++;musicTimer=setTimeout(play,beat);
+ };
+ play();
+};
 const updateEngineAudio=()=>{
  if(!audioCtx||!engineOsc)return;
  const running=active?1:0,load=throttle?1:.38;
