@@ -97,8 +97,17 @@ const createCar=(name,color,variant=0)=>{
  const sphere=(n,pos,scale,material,segments=20)=>{const m=B.MeshBuilder.CreateSphere(name+' '+n,{segments,diameter:1},scene);m.position.set(pos[0],pos[1],pos[2]);m.scaling.set(scale[0],scale[1],scale[2]);m.parent=root;m.material=material;return m};
  const box=(n,pos,size,material,rotation)=>{const m=B.MeshBuilder.CreateBox(name+' '+n,{width:size[0],height:size[1],depth:size[2]},scene);m.position.set(pos[0],pos[1],pos[2]);if(rotation)m.rotation.set(rotation[0],rotation[1],rotation[2]);m.parent=root;m.material=material;return m};
  // Rounded rally-car silhouette replaces the old rectangular block body.
- sphere('sculpted lower body',[0,.72,0],[1.02,.36,2.18],paint,56);
- sphere('front hood',[0,.91,1.22],[.91,.24,.98],paint,48);
+ sphere('sculpted lower body',[0,.72,0],[1.02,.36,2.18],paint,64);
+ // Smooth wide-body surfacing: rounded fenders, flowing shoulders and a raised power hood.
+ for(const side of [-1,1]){
+  sphere('sculpted front wheel arch',[side*.88,.76,1.28],[.23,.34,.72],paint,48);
+  sphere('sculpted rear wheel arch',[side*.88,.76,-1.28],[.23,.34,.72],paint,48);
+  sphere('upper shoulder contour',[side*.72,1.02,-.12],[.12,.105,1.52],paint,40);
+  sphere('lower side sculpt',[side*.83,.57,-.12],[.14,.13,1.55],paint,40);
+ }
+ sphere('front hood',[0,.91,1.22],[.91,.24,.98],paint,56);
+ sphere('raised sculpted hood center',[0,1.105,1.27],[.36,.075,.79],paint,48);
+ for(const side of [-1,1])sphere('hood power crease',[side*.48,1.105,1.27],[.035,.025,.78],chrome,24);
  sphere('rear deck',[0,.91,-1.43],[.91,.25,.66],paint,48);
  sphere('rounded cabin',[0,1.28,-.36],[.76,.62,.99],paint,56);
  sphere('roof',[0,1.77,-.39],[.69,.13,.78],paint,48);
