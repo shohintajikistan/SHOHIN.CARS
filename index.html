@@ -87,12 +87,13 @@ roadMat.diffuseTexture=noiseTexture('asphalt grain','#34383a',75,26);roadMat.dif
 roadMat.specularColor=new B.Color3(.08,.08,.08);
 roadMat.bumpTexture=normalTexture('asphalt normal map',10,3,false);rubber.bumpTexture=normalTexture('tire tread normal map',5,10,true);
 const ground=B.MeshBuilder.CreateGround('desert',{width:500,height:500},scene);ground.position.y=-.22;ground.material=sand;
+const pbrMat=(name,color,metallic,roughness)=>{const m=new B.PBRMaterial(name,scene);m.albedoColor=B.Color3.FromHexString(color);m.metallic=metallic;m.roughness=roughness;m.environmentIntensity=1.0;m.directIntensity=1.15;m.specularIntensity=1;m.usePhysicalLightFalloff=true;return m};
 const createCar=(name,color,variant=0)=>{
  const root=new B.TransformNode(name,scene);
- const paint=mat(name+' metallic paint',color,.13,.82), trim=mat(name+' black trim','#101519',.34,.22);paint.bumpTexture=normalTexture(name+' paint micro normal',3,1.4,false);paint.diffuseTexture=carSurfaceDetail();trim.bumpTexture=normalTexture(name+' trim surface detail',2,2.2,false);paint.specularColor=new B.Color3(.9,.9,.9);paint.specularPower=96;
- const windowMat=mat(name+' tinted glass','#152c38',.16,.42), chrome=mat(name+' chrome','#c3cbd0',.2,.82);chrome.bumpTexture=normalTexture(name+' alloy brushed detail',2,1.1,false);
- const headMat=mat(name+' LED headlights','#fff2cf',.18,.12), tailMat=mat(name+' LED tail lamps','#e32622',.22,.08);
- headMat.emissiveColor=new B.Color3(.9,.78,.52);tailMat.emissiveColor=new B.Color3(.8,.025,.015);
+ const paint=pbrMat(name+' PBR metallic paint',color,.82,.19), trim=pbrMat(name+' PBR black trim','#101519',.18,.38);paint.bumpTexture=normalTexture(name+' paint micro normal',3,1.4,false);paint.albedoTexture=carSurfaceDetail();trim.bumpTexture=normalTexture(name+' trim surface detail',2,2.2,false);
+ const windowMat=pbrMat(name+' PBR tinted glass','#152c38',.72,.16), chrome=pbrMat(name+' PBR brushed alloy','#c3cbd0',.92,.24);chrome.bumpTexture=normalTexture(name+' alloy brushed detail',2,1.1,false);
+ const headMat=pbrMat(name+' PBR LED headlights','#fff2cf',.12,.2), tailMat=pbrMat(name+' PBR LED tail lamps','#e32622',.08,.24);
+ headMat.emissiveColor=new B.Color3(.9,.78,.52);tailMat.emissiveColor=new B.Color3(.8,.025,.015);windowMat.alpha=.92;windowMat.subSurface.isRefractionEnabled=false;
  const sphere=(n,pos,scale,material,segments=20)=>{const m=B.MeshBuilder.CreateSphere(name+' '+n,{segments,diameter:1},scene);m.position.set(pos[0],pos[1],pos[2]);m.scaling.set(scale[0],scale[1],scale[2]);m.parent=root;m.material=material;return m};
  const box=(n,pos,size,material,rotation)=>{const m=B.MeshBuilder.CreateBox(name+' '+n,{width:size[0],height:size[1],depth:size[2]},scene);m.position.set(pos[0],pos[1],pos[2]);if(rotation)m.rotation.set(rotation[0],rotation[1],rotation[2]);m.parent=root;m.material=material;return m};
  // Rounded rally-car silhouette replaces the old rectangular block body.
@@ -140,7 +141,7 @@ const createCar=(name,color,variant=0)=>{
  box('hood intake',[0,1.145,1.38],[.48,.035,.32],trim);
  for(const side of [-1,1]){box('front fender flare',[side*.94,.73,1.15],[.16,.22,1.05],paint);box('rear fender flare',[side*.94,.73,-1.22],[.16,.22,1.02],paint);box('door chrome crease',[side*.925,.76,-.35],[.025,.025,.92],chrome);box('hood sculpt line',[side*.39,1.13,1.28],[.025,.025,1.05],chrome);box('quarter panel vent',[side*.91,1.04,-1.25],[.035,.12,.36],trim)}
  box('front emblem',[0,.89,2.135],[.16,.12,.025],chrome);box('rear emblem',[0,.96,-2.09],[.22,.08,.025],chrome);
- const stripeMat=mat(name+' racing livery',variant===1?'#f4f0e8':variant===2?'#f3c63c':variant===3?'#101820':'#e9edf2',.22,.7);
+ const stripeMat=pbrMat(name+' PBR racing livery',variant===1?'#f4f0e8':variant===2?'#f3c63c':variant===3?'#101820':'#e9edf2',.48,.28);
  if(variant===0){box('center racing stripe left',[-.2,1.045,.1],[.095,.025,3.55],stripeMat);box('center racing stripe right',[.2,1.045,.1],[.095,.025,3.55],stripeMat);box('front splitter accent',[0,.43,2.34],[1.25,.035,.035],stripeMat)}
  if(variant===1){sphere('raised SUV roof',[0,1.79,-.36],[.7,.18,.84],paint,48);box('roof rack',[0,1.99,-.35],[1.18,.055,1.35],trim);for(const x of [-.48,.48])box('roof rail',[x,2.04,-.35],[.055,.06,1.42],chrome);for(const x of [-.62,-.2,.2,.62])box('rally roof lamp',[x,1.99,.45],[.16,.11,.12],headMat)}
  if(variant===2){box('muscle hood power bulge',[0,1.13,1.2],[.46,.13,.82],paint);box('muscle hood scoop',[0,1.22,1.25],[.3,.08,.48],trim);for(const x of [-.42,.42])box('muscle side vent',[x,.93,1.5],[.12,.13,.38],trim)}
