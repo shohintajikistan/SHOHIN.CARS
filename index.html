@@ -93,18 +93,18 @@ const createCar=(name,color,variant=0)=>{
  const sphere=(n,pos,scale,material,segments=20)=>{const m=B.MeshBuilder.CreateSphere(name+' '+n,{segments,diameter:1},scene);m.position.set(pos[0],pos[1],pos[2]);m.scaling.set(scale[0],scale[1],scale[2]);m.parent=root;m.material=material;return m};
  const box=(n,pos,size,material,rotation)=>{const m=B.MeshBuilder.CreateBox(name+' '+n,{width:size[0],height:size[1],depth:size[2]},scene);m.position.set(pos[0],pos[1],pos[2]);if(rotation)m.rotation.set(rotation[0],rotation[1],rotation[2]);m.parent=root;m.material=material;return m};
  // Rounded rally-car silhouette replaces the old rectangular block body.
- sphere('sculpted lower body',[0,.72,0],[1.02,.36,2.18],paint,24);
- sphere('front hood',[0,.91,1.22],[.91,.24,.98],paint,20);
- sphere('rear deck',[0,.91,-1.43],[.91,.25,.66],paint,20);
- sphere('rounded cabin',[0,1.28,-.36],[.76,.62,.99],paint,24);
- sphere('roof',[0,1.77,-.39],[.69,.13,.78],paint,20);
+ sphere('sculpted lower body',[0,.72,0],[1.02,.36,2.18],paint,56);
+ sphere('front hood',[0,.91,1.22],[.91,.24,.98],paint,48);
+ sphere('rear deck',[0,.91,-1.43],[.91,.25,.66],paint,48);
+ sphere('rounded cabin',[0,1.28,-.36],[.76,.62,.99],paint,56);
+ sphere('roof',[0,1.77,-.39],[.69,.13,.78],paint,48);
  box('front windshield',[0,1.43,.48],[1.28,.52,.055],windowMat,[-.48,0,0]);
  box('rear windshield',[0,1.42,-1.18],[1.22,.48,.055],windowMat,[.48,0,0]);
  for(const side of [-1,1]){
   box('side window front',[side*.755,1.39,.12],[.045,.43,.72],windowMat,[0,0,side*.08]);
   box('side window rear',[side*.755,1.39,-.72],[.045,.42,.62],windowMat,[0,0,side*.08]);
   box('side skirt',[side*.91,.48,-.02],[.12,.16,2.35],trim);
-  sphere('side mirror',[side*.91,1.28,.43],[.18,.12,.2],trim,12);
+  sphere('side mirror',[side*.91,1.28,.43],[.18,.12,.2],trim,24);
   box('mirror glass',[side*1.015,1.29,.44],[.025,.075,.12],chrome);
   box('door handle',[side*.91,1.02,-.43],[.035,.045,.22],chrome);
  }
@@ -120,14 +120,14 @@ const createCar=(name,color,variant=0)=>{
  }
  box('rear bumper',[0,.53,-2.08],[1.94,.19,.2],trim);
  box('rear diffuser',[0,.43,-2.16],[1.35,.1,.18],trim);
- for(const x of [-.66,.66]){const exhaust=B.MeshBuilder.CreateCylinder(name+' exhaust',{height:.22,diameter:.12,tessellation:16},scene);exhaust.rotation.x=Math.PI/2;exhaust.position.set(x,.47,-2.18);exhaust.parent=root;exhaust.material=chrome}
+ for(const x of [-.66,.66]){const exhaust=B.MeshBuilder.CreateCylinder(name+' exhaust',{height:.22,diameter:.12,tessellation:32},scene);exhaust.rotation.x=Math.PI/2;exhaust.position.set(x,.47,-2.18);exhaust.parent=root;exhaust.material=chrome}
  const ws=[],frontWs=[];
  for(const x of [-1,1])for(const z of [-1.3,1.3]){
   const pivot=new B.TransformNode(name+' wheel pivot',scene);pivot.position.set(x,.49,z);pivot.parent=root;
-  const tire=B.MeshBuilder.CreateCylinder(name+' performance tire',{height:.29,diameter:.84,tessellation:28},scene);tire.rotation.z=Math.PI/2;tire.parent=pivot;tire.material=rubber;
-  const rim=B.MeshBuilder.CreateCylinder(name+' alloy rim',{height:.305,diameter:.49,tessellation:24},scene);rim.rotation.z=Math.PI/2;rim.parent=pivot;rim.material=chrome;
-  const disc=B.MeshBuilder.CreateCylinder(name+' ventilated brake disc',{height:.31,diameter:.38,tessellation:28},scene);disc.rotation.z=Math.PI/2;disc.parent=pivot;disc.material=alloy;
-  const center=B.MeshBuilder.CreateCylinder(name+' wheel center',{height:.325,diameter:.17,tessellation:24},scene);center.rotation.z=Math.PI/2;center.parent=pivot;center.material=trim;
+  const tire=B.MeshBuilder.CreateCylinder(name+' performance tire',{height:.29,diameter:.84,tessellation:64},scene);tire.rotation.z=Math.PI/2;tire.parent=pivot;tire.material=rubber;
+  const rim=B.MeshBuilder.CreateCylinder(name+' alloy rim',{height:.305,diameter:.49,tessellation:48},scene);rim.rotation.z=Math.PI/2;rim.parent=pivot;rim.material=chrome;
+  const disc=B.MeshBuilder.CreateCylinder(name+' ventilated brake disc',{height:.31,diameter:.38,tessellation:48},scene);disc.rotation.z=Math.PI/2;disc.parent=pivot;disc.material=alloy;
+  const center=B.MeshBuilder.CreateCylinder(name+' wheel center',{height:.325,diameter:.17,tessellation:40},scene);center.rotation.z=Math.PI/2;center.parent=pivot;center.material=trim;
   for(let spoke=0;spoke<5;spoke++){const bar=B.MeshBuilder.CreateBox(name+' forged rim spoke',{width:.035,height:.035,depth:.42},scene);bar.position.x=x*.012;bar.rotation.x=spoke*Math.PI*2/5;bar.parent=pivot;bar.material=chrome}
   const caliper=B.MeshBuilder.CreateBox(name+' red brake caliper',{width:.09,height:.2,depth:.12},scene);caliper.position.set(x*.17,.12,.12);caliper.parent=pivot;caliper.material=tailMat;
   ws.push(pivot);if(z>0)frontWs.push(pivot);
@@ -139,7 +139,7 @@ const createCar=(name,color,variant=0)=>{
  box('front emblem',[0,.89,2.135],[.16,.12,.025],chrome);box('rear emblem',[0,.96,-2.09],[.22,.08,.025],chrome);
  const stripeMat=mat(name+' racing livery',variant===1?'#f4f0e8':variant===2?'#f3c63c':variant===3?'#101820':'#e9edf2',.22,.7);
  if(variant===0){box('center racing stripe left',[-.2,1.045,.1],[.095,.025,3.55],stripeMat);box('center racing stripe right',[.2,1.045,.1],[.095,.025,3.55],stripeMat);box('front splitter accent',[0,.43,2.34],[1.25,.035,.035],stripeMat)}
- if(variant===1){sphere('raised SUV roof',[0,1.79,-.36],[.7,.18,.84],paint,20);box('roof rack',[0,1.99,-.35],[1.18,.055,1.35],trim);for(const x of [-.48,.48])box('roof rail',[x,2.04,-.35],[.055,.06,1.42],chrome);for(const x of [-.62,-.2,.2,.62])box('rally roof lamp',[x,1.99,.45],[.16,.11,.12],headMat)}
+ if(variant===1){sphere('raised SUV roof',[0,1.79,-.36],[.7,.18,.84],paint,48);box('roof rack',[0,1.99,-.35],[1.18,.055,1.35],trim);for(const x of [-.48,.48])box('roof rail',[x,2.04,-.35],[.055,.06,1.42],chrome);for(const x of [-.62,-.2,.2,.62])box('rally roof lamp',[x,1.99,.45],[.16,.11,.12],headMat)}
  if(variant===2){box('muscle hood power bulge',[0,1.13,1.2],[.46,.13,.82],paint);box('muscle hood scoop',[0,1.22,1.25],[.3,.08,.48],trim);for(const x of [-.42,.42])box('muscle side vent',[x,.93,1.5],[.12,.13,.38],trim)}
  if(variant===3){box('GT racing rear wing',[0,1.72,-2.08],[1.95,.1,.34],chrome);for(const x of [-.62,.62])box('GT wing support',[x,1.58,-2.02],[.075,.25,.1],trim);for(const side of [-1,1])box('GT aero fin',[side*.94,.76,-.5],[.12,.35,.82],stripeMat)}
  root.position.y=0;root.metadata={wheels:ws,frontWheels:frontWs,wheelBaseY:.49,paintMat:paint};return root
