@@ -73,6 +73,7 @@ let peer=null, dataChannel=null, peerCar=null, peerConnected=false, peerRole='',
 const $=id=>document.getElementById(id);
 const noiseTexture=(name,base,spread,repeat)=>{const canvasTex=document.createElement('canvas');canvasTex.width=256;canvasTex.height=256;const ctx=canvasTex.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,256,256);for(let i=0;i<12500;i++){const v=Math.floor(Math.random()*spread),a=.08+Math.random()*.28;ctx.fillStyle='rgba('+v+','+v+','+v+','+a+')';const s=Math.random()*2.4+.4;ctx.fillRect(Math.random()*256,Math.random()*256,s,s)}const t=new B.Texture(canvasTex.toDataURL(),scene,false,true);t.uScale=repeat;t.vScale=repeat;return t};
 const mat=(name,color,rough=.8,metal=0)=>{const m=new B.StandardMaterial(name,scene);m.diffuseColor=B.Color3.FromHexString(color);m.specularColor=new B.Color3(.22,.22,.22);m.roughness=rough;m.metallic=metal;return m};
+const normalTexture=(name,repeat,strength,tread=false)=>{const size=128,canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;const ctx=canvas.getContext('2d'),img=ctx.createImageData(size,size);const h=(x,y)=>{const u=x/size*Math.PI*2,v=y/size*Math.PI*2;return tread?(Math.sin(v*18+Math.sin(u*3)*.7)*.55+Math.cos(u*5)*.18):(Math.sin(u*17+Math.sin(v*5))*0.35+Math.cos(v*23+Math.sin(u*4))*0.3+Math.sin((u+v)*41)*.12)};for(let y=0;y<size;y++)for(let x=0;x<size;x++){const dx=(h(x+1,y)-h(x-1,y))*strength,dy=(h(x,y+1)-h(x,y-1))*strength,nx=-dx,ny=-dy,nz=1,len=Math.hypot(nx,ny,nz),i=(y*size+x)*4;img.data[i]=Math.round((nx/len*.5+.5)*255);img.data[i+1]=Math.round((ny/len*.5+.5)*255);img.data[i+2]=Math.round((nz/len*.5+.5)*255);img.data[i+3]=255}ctx.putImageData(img,0,0);const t=new B.Texture(canvas.toDataURL(),scene,false,true);t.uScale=repeat;t.vScale=repeat;return t};
 try{
 engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true},false);
 scene=new B.Scene(engine);scene.clearColor=new B.Color4(.48,.68,.82,1);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.00125;scene.fogColor=new B.Color3(.72,.66,.55);scene.imageProcessingConfiguration.toneMappingEnabled=true;scene.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;scene.imageProcessingConfiguration.exposure=1.15;scene.imageProcessingConfiguration.contrast=1.18;
@@ -83,10 +84,11 @@ const sand=mat('sand','#b98b59'), roadMat=mat('asphalt','#34383a'), stripe=mat('
 sand.diffuseTexture=noiseTexture('fine desert sand','#b98b59',95,18);sand.diffuseTexture.uScale=12;sand.diffuseTexture.vScale=12;
 roadMat.diffuseTexture=noiseTexture('asphalt grain','#34383a',75,26);roadMat.diffuseTexture.uScale=2;roadMat.diffuseTexture.vScale=12;
 roadMat.specularColor=new B.Color3(.08,.08,.08);
+roadMat.bumpTexture=normalTexture('asphalt normal map',10,3,false);rubber.bumpTexture=normalTexture('tire tread normal map',5,10,true);
 const ground=B.MeshBuilder.CreateGround('desert',{width:500,height:500},scene);ground.position.y=-.22;ground.material=sand;
 const createCar=(name,color,variant=0)=>{
  const root=new B.TransformNode(name,scene);
- const paint=mat(name+' metallic paint',color,.13,.82), trim=mat(name+' black trim','#101519',.34,.22);paint.specularColor=new B.Color3(.9,.9,.9);paint.specularPower=96;
+ const paint=mat(name+' metallic paint',color,.13,.82), trim=mat(name+' black trim','#101519',.34,.22);paint.bumpTexture=normalTexture(name+' paint micro normal',3,1.4,false);paint.specularColor=new B.Color3(.9,.9,.9);paint.specularPower=96;
  const windowMat=mat(name+' tinted glass','#152c38',.16,.42), chrome=mat(name+' chrome','#c3cbd0',.2,.82);
  const headMat=mat(name+' LED headlights','#fff2cf',.18,.12), tailMat=mat(name+' LED tail lamps','#e32622',.22,.08);
  headMat.emissiveColor=new B.Color3(.9,.78,.52);tailMat.emissiveColor=new B.Color3(.8,.025,.015);
